@@ -75,9 +75,9 @@
 </template>
 
 <script setup>
-// NEW: Make sure watch and onMounted are imported
 import { ref, computed, watch, onMounted } from 'vue';
 import { storage } from '../services/firebase';
+import { useStatus } from '../composables/useStatus';
 import { ref as storageRef, uploadString } from 'firebase/storage';
 import {
   TERMINAL_OPTIONS as terminalOptions, buildNotificationBody, buildReportCsv, buildSummaryText,
@@ -90,8 +90,7 @@ const localStorageKey = 'returnsCalculatorData';
 // --- State and Initial Setup ---
 const terminals = ref(createDefaultTerminals());
 const isUploading = ref(false);
-const uploadStatus = ref('');
-const statusType = ref('');
+const { statusMessage: uploadStatus, statusType, setStatus: setUploadStatus } = useStatus();
 
 // --- NEW: Caching Logic ---
 onMounted(() => {
@@ -143,25 +142,27 @@ const sendBrowserNotification = () => {
 };
 
 const createNotification = () => {
-  const title = "Terminal Summary Copied!";
-  
-  const options = {
-    body: buildNotificationBody(terminals.value),
-    icon: '/plane.svg', // Assumes plane.svg is in your /public folder
-    badge: '/plane.svg' // For mobile notifications
-  };
-
-  // 5. Create and dispatch the notification
-  new Notification(title, options);
+  try {
+    new Notification("Terminal Summary Copied!", {
+      body: buildNotificationBody(terminals.value),
+      icon: '/plane.svg',
+      badge: '/plane.svg', // For mobile notifications
+    });
+  } catch (error) {
+    // Chrome on Android refuses this kind of notification. The copy itself still worked.
+    console.warn("Could not show a notification:", error);
+  }
 };
 
 const uploadReturns = async () => {
-  isUploading.value = true;
-  setUploadStatus('🔄 Uploading...', 'info');
-  try {
-    await uploadString(storageRef(storage, getReportPath()), buildReportCsv(terminals.value), 'raw', { contentType: 'text/csv' });
-    setUploadStatus(`✅ Successfully uploaded!`, 'success');
+  const csvContent = buildReportCsv(terminals.value);
+  if (!csvContent && !confirm('Nothing has been entered. This will save an empty report and replace any report already uploaded for the day. Upload anyway?')) return;
 
+  isUploading.value = true;
+  setUploadStatus('🔄 Uploading...', 'info', 0);
+  try {
+    await uploadString(storageRef(storage, getReportPath()), csvContent, 'raw', { contentType: 'text/csv' });
+    setUploadStatus(`✅ Successfully uploaded!`, 'success');
   } catch (error) {
     console.error("Upload failed:", error);
     setUploadStatus(`❌ Upload failed.`, 'error');
@@ -189,7 +190,6 @@ const copySummary = () => {
       setUploadStatus('❌ Copy failed.', 'error');
     });
 };
-const setUploadStatus = (message, type, duration = 4000) => { uploadStatus.value = message; statusType.value = type; setTimeout(() => { uploadStatus.value = ''; statusType.value = ''; }, duration); };
 </script>
 
 <style scoped>
