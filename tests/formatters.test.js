@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFileSize, formatTimestamp } from '../src/utils/formatters.js';
+import { cleanFileName, formatFileSize, formatTimestamp } from '../src/utils/formatters.js';
 
 describe('dates and sizes on screen', () => {
   it('shows dates as YYYY-MM-DD HH:mm', () => {
@@ -13,5 +13,10 @@ describe('dates and sizes on screen', () => {
 
   it('shows sizes in the nearest unit', () => {
     expect([0, 45, 1536, 5242880].map(formatFileSize)).toEqual(['0 B', '45 B', '1.5 KB', '5 MB']);
+  });
+
+  it('keeps "/" out of stored file names', () => {
+    expect(cleanFileName(' T4/T1 form ')).toBe('T4-T1 form');
+    expect(cleanFileName('IMG_4471')).toBe('IMG_4471');
   });
 });

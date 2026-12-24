@@ -10,6 +10,13 @@ export function getShift(date) {
   return hour >= 10 && hour < 22 ? 1 : 2;
 }
 
+export function getShiftStart(date) {
+  const start = new Date(date);
+  start.setHours(getShift(date) === 1 ? 10 : 22, 0, 0, 0);
+  if (start > date) start.setDate(start.getDate() - 1);
+  return start;
+}
+
 export function createDefaultTerminals(date = new Date()) {
   const terminals = getShift(date) === 1 ? ['T4', 'T1', 'T3'] : ['T4', 'T2', 'T3'];
   return terminals.map((selectedTerminal) => ({

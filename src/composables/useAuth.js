@@ -41,6 +41,25 @@ const getCurrentUser = () => {
   });
 };
 
+// Only blame the email or password when Firebase says that is the problem.
+export function getLoginErrorMessage(code) {
+  switch (code) {
+    case 'auth/network-request-failed':
+      return 'Could not reach the server. Check your connection and try again.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a few minutes and try again.';
+    case 'auth/invalid-credential':
+    case 'auth/invalid-email':
+    case 'auth/user-not-found':
+    case 'auth/wrong-password':
+      return 'Invalid email or password. Please check your credentials and try again.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled. Contact an administrator.';
+    default:
+      return 'Could not log in. Please try again.';
+  }
+}
+
 // The main composable function.
 export function useAuth() {
   const login = async (email, password) => {

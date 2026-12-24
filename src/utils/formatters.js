@@ -39,84 +39,82 @@ export function formatFileSize(bytes) {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
 }
 
+/**
+ * A "/" in a stored file's name would create a folder, and files inside folders
+ * are never listed, so the upload would seem to disappear.
+ */
+export function cleanFileName(name) {
+  return name.trim().replace(/\//g, '-');
+}
+
+/** The words of a note without its formatting. Nothing in the note is run or loaded. */
+export function htmlToText(html) {
+  const spaced = html.replace(/<\/(p|h[1-6]|li|blockquote|pre)>|<br\s*\/?>/gi, ' $&');
+  const { body } = new DOMParser().parseFromString(spaced, 'text/html');
+  return body.textContent.replace(/\s+/g, ' ').trim();
+}
 
 /**
- * Fetches a file from a URL as a Blob and triggers a browser download.
- * @param {string} url - The direct URL to the file.
- * @param {string} fileName - The desired name for the downloaded file.
+ * Fetches a file and saves it under the given name.
+ * @returns {Promise<boolean>} - Whether the download worked.
  */
 export async function forceFileDownload(url, fileName) {
   try {
     const response = await fetch(url);
     if (!response.ok) throw new Error(`Network response was not ok: ${response.statusText}`);
 
-    const blob = await response.blob();
-    const blobUrl = window.URL.createObjectURL(blob);
-    
+    const blobUrl = window.URL.createObjectURL(await response.blob());
     const link = document.createElement('a');
     link.href = blobUrl;
     link.setAttribute('download', fileName);
     document.body.appendChild(link);
     link.click();
-    
     document.body.removeChild(link);
     window.URL.revokeObjectURL(blobUrl);
-
+    return true;
   } catch (error) {
     console.error('Download failed:', error);
-    alert(`Failed to download ${fileName}. Please check the console for details.`);
+    return false;
   }
 }
 
 /**
- * Fetches an image from a URL, converts it to a PNG Blob, and copies it to the clipboard.
- * @param {string} url - The direct URL to the image.
- * @returns {Promise<boolean>} - A promise that resolves to true on success, false on failure.
+ * Fetches an image and copies it to the clipboard as a PNG.
+ * @returns {Promise<{ ok: boolean, message: string }>} - The outcome, worded for the user.
  */
 export async function copyImageToClipboard(url) {
   if (!navigator.clipboard?.write) {
-    console.error("Clipboard API not supported or write access denied.");
-    alert("Your browser does not support copying images to the clipboard.");
-    return false;
+    return { ok: false, message: 'Your browser does not support copying images.' };
   }
-  
+
   try {
     const response = await fetch(url);
-    if (!response.ok) throw new Error("Failed to fetch image for copying.");
-    
+    if (!response.ok) throw new Error('Failed to fetch image for copying.');
     let blob = await response.blob();
 
-    // The robust solution is to always try to convert to PNG for the clipboard.
+    // Clipboards only reliably accept PNG. If converting fails, try the original.
     try {
       const imageBitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
       canvas.width = imageBitmap.width;
       canvas.height = imageBitmap.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(imageBitmap, 0, 0);
-
-      const pngBlob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+      canvas.getContext('2d').drawImage(imageBitmap, 0, 0);
+      const pngBlob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
       if (!pngBlob) throw new Error('Canvas to PNG Blob conversion failed.');
-
-      blob = pngBlob; // Use the new PNG blob
-      
+      blob = pngBlob;
     } catch (conversionError) {
-      console.warn("Could not convert to PNG. Attempting to copy original image type. Error:", conversionError);
-      // If conversion fails, we proceed with the original blob.
+      console.warn('Could not convert to PNG. Copying the original type instead.', conversionError);
     }
 
-    await navigator.clipboard.write([
-      new ClipboardItem({ [blob.type]: blob })
-    ]);
-    
-    return true; // Indicate success
+    await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
+    return { ok: true, message: 'Image copied to clipboard!' };
   } catch (error) {
     console.error('Failed to copy image to clipboard:', error);
-    if (error.name === 'NotAllowedError') {
-      alert("Copy failed. The browser tab may need to be focused when you click the button due to security restrictions.");
-    } else {
-      alert("Failed to copy image. The browser may not support copying this image type directly.");
-    }
-    return false; // Indicate failure
+    return {
+      ok: false,
+      message: error.name === 'NotAllowedError'
+        ? 'Copy failed. Click on the page first, then try again.'
+        : 'Could not copy image. Try Download instead.',
+    };
   }
 }
