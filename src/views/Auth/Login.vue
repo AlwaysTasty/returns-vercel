@@ -59,10 +59,9 @@
 <script setup>
 import { ref, reactive } from 'vue';
 import { useRouter } from 'vue-router';
-import { useAuth } from '../../composables/useAuth';
-import { db } from '../../services/firebase'; // <-- Import db
-import { collection, addDoc, serverTimestamp, setDoc, doc } from 'firebase/firestore'; // <-- Import Firestore functions
-import { getAuth, createUserWithEmailAndPassword } from 'firebase/auth';
+import { useAuth, getLoginErrorMessage } from '../../composables/useAuth';
+import { db } from '../../services/firebase';
+import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
 
 const activeTab = ref('login');
 const isLoading = ref(false);
@@ -73,24 +72,15 @@ const { login } = useAuth();
 const loginForm = reactive({ email: '', password: '', error: null });
 const registerForm = reactive({ email: '', password: '', error: null, success: null });
 
-// In /src/views/Auth/Login.vue inside handleLogin() success block
 const handleLogin = async () => {
-  // ... try block
+  isLoading.value = true;
+  loginForm.error = null;
   try {
     await login(loginForm.email, loginForm.password);
-    
-    // NEW: Check for a redirect query
-    const redirectPath = router.currentRoute.value.query.redirect;
-    if (redirectPath) {
-      router.push(redirectPath);
-    } else {
-      router.push({ name: 'Returns' });
-    }
-
+    await router.push(router.currentRoute.value.query.redirect || { name: 'Returns' });
   } catch (err) {
-    // --- CATCH the error if the login failed ---
     console.error("Login failed:", err.code, err.message);
-    loginForm.error = 'Invalid email or password. Please check your credentials and try again.'
+    loginForm.error = getLoginErrorMessage(err.code);
   } finally {
     isLoading.value = false;
   }

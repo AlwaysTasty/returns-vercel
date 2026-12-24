@@ -31,6 +31,7 @@ const routes = [
       { path: 'settings', name: 'Settings', component: Settings },
     ]
   },
+  { path: '/:unknown(.*)*', redirect: '/returns' },
 ]
 
 const router = createRouter({

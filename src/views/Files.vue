@@ -7,6 +7,7 @@
       <!-- File List Panel (Left) -->
       <div class="file-list-panel">
         <div v-if="isLoading" class="panel-state">Loading files...</div>
+        <div v-else-if="loadFailed" class="panel-state">Files could not be loaded. Check your connection, then open this page again.</div>
         <div v-else-if="!allFiles.length" class="panel-state">No files found in the archive.</div>
         <table v-else class="item-table">
           <thead>
@@ -74,52 +75,21 @@
 import { ref, onMounted } from 'vue';
 import { storage } from '../services/firebase';
 import { listAll, getMetadata, getDownloadURL, deleteObject, ref as storageRef } from 'firebase/storage';
-import { formatFileSize, formatTimestamp } from '../utils/formatters.js';
+import { forceFileDownload, formatFileSize, formatTimestamp } from '../utils/formatters.js';
 
-const isDownloading = ref(false); 
-
+const isDownloading = ref(false);
 
 const handleDownload = async (file) => {
-  if (!file || !file.url) return;
+  if (!file?.url || isDownloading.value) return;
   isDownloading.value = true;
-  
-  try {
-    // 1. Fetch the file data using the download URL.
-    //    Because of CORS, this works for images just like it did for the CSV.
-    const response = await fetch(file.url);
-    if (!response.ok) throw new Error('Network response was not ok.');
-    
-    // 2. Get the data as a Blob (a file-like object).
-    const blob = await response.blob();
-    
-    // 3. Create a temporary URL that points to the Blob data in the browser's memory.
-    const blobUrl = window.URL.createObjectURL(blob);
-    
-    // 4. Create a temporary, hidden link element.
-    const link = document.createElement('a');
-    link.style.display = 'none';
-    link.href = blobUrl;
-    link.setAttribute('download', file.name); // Set the desired filename
-    
-    // 5. Add the link to the document, "click" it to trigger the download, then remove it.
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    
-    // 6. Clean up the temporary Blob URL.
-    window.URL.revokeObjectURL(blobUrl);
-
-  } catch (error) {
-    console.error("Download failed:", error);
-    alert("Could not download the file. See console for details.");
-  } finally {
-    isDownloading.value = false;
-  }
+  if (!await forceFileDownload(file.url, file.name)) alert("Could not download the file. Please try again.");
+  isDownloading.value = false;
 };
 
 const allFiles = ref([]);
 const selectedFile = ref(null);
 const isLoading = ref(true);
+const loadFailed = ref(false);
 const isLoadingPreview = ref(false);
 const preview = ref({ type: 'none', content: '' });
 
@@ -138,7 +108,7 @@ const deleteFile = async (filePath, fileName) => {
     // You could add a success status message here if desired
   } catch (error) {
     console.error("Error deleting file:", error);
-    alert("Failed to delete file. See console for details.");
+    alert("Failed to delete file. Please try again.");
   }
 };
 
@@ -147,8 +117,6 @@ const deleteFile = async (filePath, fileName) => {
 const fetchAllFiles = async () => {
   isLoading.value = true;
   
-  // *** THE FIX IS HERE ***
-  // We now point directly to the 'files/' folder instead of the root.
   const filesFolderRef = storageRef(storage, 'files/');
   
   try {
@@ -173,6 +141,7 @@ const fetchAllFiles = async () => {
 
   } catch (error) {
     console.error("Error fetching files:", error);
+    loadFailed.value = true;
   } finally {
     isLoading.value = false;
   }
@@ -183,40 +152,28 @@ const handleFileSelect = async (file) => {
   isLoadingPreview.value = true;
   preview.value = { type: 'none', content: '' };
 
+  let result;
   try {
-    if (!file.url) {
-      file.url = await getDownloadURL(storageRef(storage, file.path));
-    }
-
-    if (file.contentType?.startsWith('image/')) {
-      preview.value = { type: 'image', content: file.url };
-    } 
-    else if (file.contentType?.startsWith('audio/')) {
-      preview.value = { type: 'audio', content: file.url };
-    } 
-    else if (file.contentType?.startsWith('video/')) {
-      preview.value = { type: 'video', content: file.url };
-    } 
-    else if (file.contentType === 'application/pdf') {
-      preview.value = { type: 'pdf', content: file.url };
-    }
-    else if (file.contentType?.startsWith('text/')) {
-      preview.value = { type: 'text', content: 'Loading content...' };
-      const response = await fetch(file.url);
-      preview.value.content = await response.text();
-    }
-    else {
-      preview.value = { type: 'unsupported', content: '' };
-    }
+    if (!file.url) file.url = await getDownloadURL(storageRef(storage, file.path));
+    result = await buildPreview(file);
   } catch (error) {
     console.error("Error generating preview:", error);
-    preview.value = { type: 'unsupported', content: 'Error loading preview.' };
-  } finally {
-    isLoadingPreview.value = false;
+    result = { type: 'unsupported', content: '' };
   }
+
+  // Another file may have been chosen while this one was loading.
+  if (selectedFile.value?.path !== file.path) return;
+  preview.value = result;
+  isLoadingPreview.value = false;
 };
 
-// const formatDate = (date) => date ? date.toLocaleDateString() : 'N/A';
+const buildPreview = async ({ url, contentType = '' }) => {
+  const kind = contentType.split('/')[0];
+  if (['image', 'audio', 'video'].includes(kind)) return { type: kind, content: url };
+  if (contentType === 'application/pdf') return { type: 'pdf', content: url };
+  if (kind === 'text') return { type: 'text', content: await (await fetch(url)).text() };
+  return { type: 'unsupported', content: '' };
+};
 </script>
 
 <style scoped>
