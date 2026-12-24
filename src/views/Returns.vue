@@ -79,27 +79,15 @@
 import { ref, computed, watch, onMounted } from 'vue';
 import { storage } from '../services/firebase';
 import { ref as storageRef, uploadString } from 'firebase/storage';
+import {
+  TERMINAL_OPTIONS as terminalOptions, buildNotificationBody, buildReportCsv, buildSummaryText,
+  createDefaultTerminals, getGlobalTotals, getReportPath, getTerminalTotals,
+} from '../utils/returns.js';
 
 // NEW: Define the key for localStorage
 const localStorageKey = 'returnsCalculatorData';
 
 // --- State and Initial Setup ---
-const terminalOptions = ['T1', 'T2', 'T3', 'T4'];
-
-const getShiftDefaults = () => {
-  const hour = new Date().getHours();
-  return (hour >= 10 && hour < 22) ? ['T4', 'T1', 'T3'] : ['T4', 'T2', 'T3'];
-};
-
-const createDefaultTerminals = () => {
-  const defaults = getShiftDefaults();
-  return [
-    { selectedTerminal: defaults[0], bca1: null, bca2: null, bca3: null, rgcBags: null, rgcFlights: 0, people: null, muslimCountries: '' },
-    { selectedTerminal: defaults[1], bca1: null, bca2: null, bca3: null, rgcBags: null, rgcFlights: 0, people: null, muslimCountries: '' },
-    { selectedTerminal: defaults[2], bca1: null, bca2: null, bca3: null, rgcBags: null, rgcFlights: 0, people: null, muslimCountries: '' },
-  ];
-};
-
 const terminals = ref(createDefaultTerminals());
 const isUploading = ref(false);
 const uploadStatus = ref('');
@@ -126,29 +114,10 @@ watch(terminals, (newTerminalsData) => {
 }, { deep: true });
 
 // --- Computed Properties ---
-const terminalTotals = computed(() => {
-  return terminals.value.map(t => { const totalBca = (t.bca1 || 0) + (t.bca2 || 0) + (t.bca3 || 0); const bcaFlights = (t.bca1 > 0 ? 1 : 0) + (t.bca2 > 0 ? 1 : 0) + (t.bca3 > 0 ? 1 : 0); const totalFlights = bcaFlights + (t.rgcFlights || 0); const totalBags = totalBca + (t.rgcBags || 0); return { totalBca, totalBags, totalFlights }; });
-});
-const globalTotals = computed(() => {
-  return terminalTotals.value.reduce((acc, current, index) => { acc.totalFlights += current.totalFlights; acc.allTotalBags += current.totalBags; acc.allPeople += terminals.value[index].people || 0; return acc; }, { totalFlights: 0, allTotalBags: 0, allPeople: 0 });
-});
+const terminalTotals = computed(() => terminals.value.map(getTerminalTotals));
+const globalTotals = computed(() => getGlobalTotals(terminals.value));
 
 // --- Methods ---
-const generateCsvString = () => {
-  let csv = ''; const headers = 'Total flights,bca bags,bca passengers,rgc bags,people,muslim countries\n';
-  terminals.value.forEach((t, i) => {
-    if (terminalTotals.value[i].totalFlights > 0 || terminalTotals.value[i].totalBags > 0 || (t.people || 0) > 0) {
-      const totals = terminalTotals.value[i];
-      const countries = `"${(t.muslimCountries || '').replace(/,/g, ';').replace(/\n/g, ', ')}"`;
-      csv += `\nTerminal: ${t.selectedTerminal}\n`;
-      csv += headers;
-      const dataRow = [totals.totalFlights, totals.totalBca, 0, t.rgcBags || 0, t.people || 0, countries].join(',');
-      csv += dataRow + '\n';
-    }
-  });
-  return csv.trim();
-};
-
 const sendBrowserNotification = () => {
   // 1. Check if the browser supports notifications
   if (!("Notification" in window)) {
@@ -174,24 +143,10 @@ const sendBrowserNotification = () => {
 };
 
 const createNotification = () => {
-  // 4. Format the message body from the terminal breakdown
-  let notificationBody = '';
-  terminals.value.forEach((terminal, index) => {
-    const totals = terminalTotals.value[index];
-    if (totals.totalFlights > 0 || totals.totalBags > 0 || (terminal.people || 0) > 0) {
-      notificationBody += 
-        `${terminal.selectedTerminal}: ${totals.totalFlights} flights, ${totals.totalBags} bags, ${terminal.people || 0} people\n`;
-    }
-  });
-
-  if (notificationBody === '') {
-    notificationBody = 'No data entered to summarize.';
-  }
-
   const title = "Terminal Summary Copied!";
   
   const options = {
-    body: notificationBody.trim(),
+    body: buildNotificationBody(terminals.value),
     icon: '/plane.svg', // Assumes plane.svg is in your /public folder
     badge: '/plane.svg' // For mobile notifications
   };
@@ -203,11 +158,8 @@ const createNotification = () => {
 const uploadReturns = async () => {
   isUploading.value = true;
   setUploadStatus('🔄 Uploading...', 'info');
-  const csvContent = generateCsvString();
-  const date = new Date().toISOString().split('T')[0];
-  const filename = `returns/report-${date}.csv`;
   try {
-    await uploadString(storageRef(storage, filename), csvContent, 'raw', { contentType: 'text/csv' });
+    await uploadString(storageRef(storage, getReportPath()), buildReportCsv(terminals.value), 'raw', { contentType: 'text/csv' });
     setUploadStatus(`✅ Successfully uploaded!`, 'success');
 
   } catch (error) {
@@ -227,11 +179,7 @@ const resetForm = () => {
 };
 
 const copySummary = () => {
-  // The clipboard logic remains the same
-  const { totalFlights, allTotalBags, allPeople } = globalTotals.value;
-  const summaryText = `${totalFlights} flights, ${allTotalBags} baggage, ${allPeople} people`;
-  
-  navigator.clipboard.writeText(summaryText)
+  navigator.clipboard.writeText(buildSummaryText(terminals.value))
     .then(() => {
       setUploadStatus('✅ Summary copied!', 'success');
       // NEW: Send a browser notification on successful copy

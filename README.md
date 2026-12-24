@@ -1,5 +1,15 @@
-# Vue 3 + Vite
+# Returns and COI
 
-This template should help get you started developing with Vue 3 in Vite. The template uses Vue 3 `<script setup>` SFCs, check out the [script setup docs](https://v3.vuejs.org/api/sfc-script-setup.html#sfc-script-setup) to learn more.
+Vue 3 site for recording returns by terminal and sharing COI images, with Firebase for sign-in, files and notes.
 
-Learn more about IDE Support for Vue in the [Vue Docs Scaling up Guide](https://vuejs.org/guide/scaling-up/tooling.html#ide-support).
+```sh
+npm install
+npm run demo   # the whole site on made-up data at http://localhost:5174, never touches the live project
+npm test       # checks the text, file name and date formats people rely on
+npm run dev    # the site on LIVE data, needs the VITE_FIREBASE_* values in .env.local
+npm run build
+```
+
+In demo mode, type `demo.failUploads = true` in the browser console to see how the site copes with failures. The other switches are in `demo/firebase/state.js`.
+
+`functions/` holds the Telegram bot and the nightly clean-up. They are published separately with `firebase deploy --only functions`.
