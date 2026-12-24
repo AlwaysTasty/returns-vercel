@@ -12,10 +12,11 @@
             Notes in the recycle bin are automatically deleted forever after 14 days.
           </p>
           <div v-if="isLoading" class="loading-state">Loading deleted notes...</div>
+          <div v-else-if="loadFailed" class="empty-state">Deleted notes could not be loaded. Check your connection, then try again.</div>
           <ul v-else-if="deletedNotes.length > 0" class="deleted-notes-list">
             <li v-for="note in deletedNotes" :key="note.id" class="deleted-note-item">
               <div class="note-info">
-                <div class="note-content-preview" v-html="note.content.substring(0, 150) || 'Empty Note'"></div>
+                <div class="note-content-preview">{{ previewOf(note) }}</div>
                 <small>Deleted on: {{ formatTimestamp(note.deletedAt) }}</small>
               </div>
               <button class="btn btn-secondary btn-small" @click="$emit('restore', note.id)">Restore</button>
@@ -32,12 +33,14 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { db } from '../services/firebase';
 import { collection, query, where, onSnapshot, orderBy } from 'firebase/firestore';
-import { formatTimestamp } from '../utils/formatters.js';
+import { formatTimestamp, htmlToText } from '../utils/formatters.js';
 
 const emit = defineEmits(['close', 'restore']);
 
 const deletedNotes = ref([]);
 const isLoading = ref(true);
+const loadFailed = ref(false);
+const previewOf = (note) => htmlToText(note.content || '').slice(0, 150) || 'Empty Note';
 let unsubscribe = null;
 
 onMounted(() => {
@@ -47,6 +50,7 @@ onMounted(() => {
     isLoading.value = false;
   }, (error) => {
     console.error("Error fetching deleted notes:", error);
+    loadFailed.value = true;
     isLoading.value = false;
   });
 });

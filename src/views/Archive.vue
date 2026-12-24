@@ -14,24 +14,24 @@
         </div>
       </div>
 
-      <!-- NEW: Simplified and more robust v-if/v-else structure -->
       <div v-if="isLoadingNotes" class="loading-state">Loading notes...</div>
+      <div v-else-if="notesFailed" class="empty-state">Notes could not be loaded. Check your connection, then open this page again.</div>
       <div v-else>
         <transition-group v-if="activeNotes.length > 0" name="grid" tag="div" class="notes-grid">
           <div v-for="note in activeNotes" :key="note.id" class="note-card">
-            <div class="note-content">
+            <div class="note-content" @focusout="onEditEnd">
               <TiptapEditor
-                :model-value="note.content"
-                @update:modelValue="(newContent) => onNoteUpdate(note, newContent)"
+                :model-value="drafts.get(note.id) ?? note.content"
+                @update:modelValue="(newContent) => noteSaver.edit(note.id, newContent)"
               />
             </div>
             <div class="note-footer">
               <div class="note-meta">
-                <transition name="fade-status">
-                  <span v-if="note.status" class="save-status" :class="note.status">
-                    {{ note.status === 'saving' ? 'Saving...' : '✓ Saved' }}
-                  </span>
-                </transition>
+                <span v-if="noteStatus.get(note.id) === 'saving'" class="save-status">Saving...</span>
+                <span v-else-if="noteStatus.get(note.id) === 'saved'" class="save-status saved">✓ Saved</span>
+                <span v-else-if="noteStatus.get(note.id) === 'error'" class="save-status error" role="alert">
+                  Not saved. <button class="retry-btn" @click="noteSaver.flush(note.id)">Try again</button>
+                </span>
               </div>
               <button @click.stop="moveToRecycleBin(note.id)" class="delete-note-btn" title="Move to Recycle Bin">🗑️</button>
             </div>
@@ -53,6 +53,9 @@
       
       <div v-if="imagesLoaded">
         <div v-if="isLoadingImages" class="loading-state">Loading images...</div>
+        <div v-else-if="imagesFailed" class="empty-state">
+          Images could not be loaded. <button class="retry-btn" @click="loadImages">Try again</button>
+        </div>
         <div v-else-if="!images.length" class="empty-state">No images found in storage.</div>
         <transition-group v-else name="grid" tag="div" class="image-grid">
           <div v-for="image in images" :key="image.path" class="image-card">
@@ -64,7 +67,7 @@
               <p><strong>On:</strong> {{ formatTimestamp(new Date(image.uploadTimestamp)) }}</p>
               <div class="image-actions">
                 <button @click="handleCopyClick(image)" class="btn btn-small">Copy</button>
-                <button @click="forceFileDownload(image.url, image.name)" class="btn btn-small">Download</button>
+                <button @click="handleDownloadClick(image)" class="btn btn-small">Download</button>
                 <button @click="deleteImage(image.path)" class="btn btn-small btn-danger">Delete</button>
               </div>
             </div>
@@ -77,56 +80,98 @@
     @close="isRecycleBinOpen = false"
     @restore="restoreNote"
   />
+  <StatusMessage :message="statusMessage" :type="statusType" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, onUnmounted, computed } from 'vue';
+import { ref, shallowReactive, onMounted, onUnmounted, computed, watch } from 'vue';
 import { useAuth } from '../composables/useAuth';
+import { useStatus } from '../composables/useStatus';
 import { db, storage } from '../services/firebase';
-import { collection, query, where, onSnapshot, addDoc, updateDoc, serverTimestamp, doc, orderBy } from 'firebase/firestore';
+import { collection, query, onSnapshot, addDoc, updateDoc, serverTimestamp, doc, orderBy } from 'firebase/firestore';
 import { listAll, getDownloadURL, getMetadata, ref as storageRef, deleteObject } from 'firebase/storage';
 import TiptapEditor from '../components/TiptapEditor.vue';
-import debounce from 'lodash.debounce';
-import { formatTimestamp, forceFileDownload, copyImageToClipboard } from '../utils/formatters.js';
 import RecycleBinModal from '../components/RecycleBinModal.vue';
+import StatusMessage from '../components/StatusMessage.vue';
+import { formatTimestamp, forceFileDownload, copyImageToClipboard } from '../utils/formatters.js';
+import { createNoteSaver } from '../utils/noteSaver.js';
 
 const { user } = useAuth();
+const { statusMessage, statusType, setStatus } = useStatus();
 
-// --- Notes State & Logic ---
+// --- Notes ---
 const allNotes = ref([]);
-const isLoadingNotes = ref(true); // This will be our only loading flag
+const isLoadingNotes = ref(true);
+const notesFailed = ref(false);
 const isCreatingNote = ref(false);
 const isRecycleBinOpen = ref(false);
 let unsubscribeNotes = null;
 
-
-const activeNotes = computed(() => allNotes.value.filter(n => !n.isDeleted));
 const deletedNotesCount = computed(() => allNotes.value.filter(n => n.isDeleted).length);
-
 
 onMounted(() => {
   const q = query(collection(db, "notes"), orderBy("lastEditedAt", "desc"));
   unsubscribeNotes = onSnapshot(q, (snapshot) => {
-    allNotes.value = snapshot.docs.map(doc => ({ 
-      id: doc.id, 
-      status: '', 
-      ...doc.data() 
-    }));
-    // We only set loading to false AFTER the first batch of data has arrived.
+    allNotes.value = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
     isLoadingNotes.value = false;
   }, (error) => {
     console.error("Error fetching notes:", error);
-    isLoadingNotes.value = false; // Also stop loading on error
+    notesFailed.value = true;
+    isLoadingNotes.value = false;
   });
+  document.addEventListener('visibilitychange', saveWhenHidden);
 });
 
-onUnmounted(() => { if (unsubscribeNotes) unsubscribeNotes(); });
+onUnmounted(() => {
+  if (unsubscribeNotes) unsubscribeNotes();
+  document.removeEventListener('visibilitychange', saveWhenHidden);
+  noteSaver.flushAll();
+});
+
+// Newest first. The order holds still while someone is typing, because moving
+// a note on the page would take the cursor out of it.
+const noteOrder = ref([]);
+const updateNoteOrder = () => {
+  const ids = allNotes.value.map(n => n.id);
+  if (document.activeElement?.closest('.note-content')) {
+    const added = ids.filter(id => !noteOrder.value.includes(id));
+    noteOrder.value = [...added, ...noteOrder.value.filter(id => ids.includes(id))];
+  } else {
+    noteOrder.value = ids;
+  }
+};
+watch(allNotes, updateNoteOrder);
+// Wait a moment before sorting, so that notes don't move under a click.
+const onEditEnd = () => setTimeout(updateNoteOrder, 1500);
+const activeNotes = computed(() => {
+  const byId = new Map(allNotes.value.filter(n => !n.isDeleted).map(n => [n.id, n]));
+  return noteOrder.value.filter(id => byId.has(id)).map(id => byId.get(id));
+});
+
+// Text that has not been saved yet stays in `drafts`, and is what the editor shows.
+const drafts = shallowReactive(new Map());
+const noteStatus = shallowReactive(new Map());
+const noteSaver = createNoteSaver(
+  (id, content) => updateDoc(doc(db, 'notes', id), {
+    content,
+    lastEditedAt: serverTimestamp(),
+    lastEditedBy: user.value.email,
+  }),
+  {
+    drafts,
+    onStatus: (id, status) => {
+      noteStatus.set(id, status);
+      if (status === 'saved') setTimeout(() => { if (noteStatus.get(id) === 'saved') noteStatus.delete(id); }, 2000);
+    },
+  },
+);
+const saveWhenHidden = () => { if (document.visibilityState === 'hidden') noteSaver.flushAll(); };
 
 const createNewNote = async () => {
   isCreatingNote.value = true;
   try {
-    const newNoteData = {
+    await addDoc(collection(db, "notes"), {
       content: '<h2>New Note</h2><p></p>', // Start with a title for better UX
       createdAt: serverTimestamp(),
       createdBy: user.value.email,
@@ -134,56 +179,45 @@ const createNewNote = async () => {
       lastEditedBy: user.value.email,
       isDeleted: false,
       deletedAt: null,
-    };
-    await addDoc(collection(db, "notes"), newNoteData);
+    });
   } catch (e) {
     console.error("Error creating note: ", e);
+    setStatus('The note could not be created. Please try again.', 'error');
   } finally {
     isCreatingNote.value = false;
   }
 };
 
-const onNoteUpdate = debounce(async (note, newContent) => {
-  if (!note || !note.id) return;
-  
-  // Set status to 'saving' to show immediate feedback
-  note.status = 'saving';
-
-  const noteRef = doc(db, 'notes', note.id);
-  try {
-    await updateDoc(noteRef, {
-      content: newContent,
-      lastEditedAt: serverTimestamp(),
-      lastEditedBy: user.value.email,
-    });
-    // On success, set status to 'saved'
-    note.status = 'saved';
-  } catch (error) {
-    console.error("Error updating note:", error);
-    note.status = 'error'; // Optionally handle error state
-  } finally {
-    // After 2 seconds, fade the status message out
-    setTimeout(() => {
-      if (note.status !== 'saving') { // Don't clear if user started typing again
-        note.status = '';
-      }
-    }, 2000);
-  }
-}, 1000); // 1-second debounce timer
-
 const moveToRecycleBin = async (noteId) => {
   if (!confirm('Are you sure you want to move this note to the recycle bin?')) return;
-  const noteRef = doc(db, 'notes', noteId);
-  await updateDoc(noteRef, { isDeleted: true, deletedAt: serverTimestamp() });
+  try {
+    noteSaver.flush(noteId);
+    await updateDoc(doc(db, 'notes', noteId), { isDeleted: true, deletedAt: serverTimestamp() });
+  } catch (e) {
+    console.error("Error deleting note: ", e);
+    setStatus('The note could not be moved to the recycle bin. Please try again.', 'error');
+  }
+};
+
+const restoreNote = async (noteId) => {
+  try {
+    await updateDoc(doc(db, 'notes', noteId), { isDeleted: false, deletedAt: null });
+    setStatus('Note restored.', 'success');
+  } catch (e) {
+    console.error("Error restoring note: ", e);
+    setStatus('The note could not be restored. Please try again.', 'error');
+  }
 };
 
 // --- Image Explorer State & Logic ---
 const images = ref([]);
 const imagesLoaded = ref(false);
 const isLoadingImages = ref(false);
+const imagesFailed = ref(false);
 
 const loadImages = async () => {
   isLoadingImages.value = true;
+  imagesFailed.value = false;
   imagesLoaded.value = true;
   const listRef = storageRef(storage, 'images');
   try {
@@ -193,7 +227,9 @@ const loadImages = async () => {
       const metadata = await getMetadata(itemRef);
       const customMeta = metadata.customMetadata || {};
       return {
-        path: itemRef.fullPath, url,
+        name: itemRef.name,
+        path: itemRef.fullPath,
+        url,
         uploaderEmail: customMeta.uploaderEmail || 'N/A',
         uploadTimestamp: customMeta.uploadTimestamp || metadata.timeCreated,
         remarks: customMeta.remarks || '', // <-- FIXED: Correctly fetch remarks
@@ -201,7 +237,10 @@ const loadImages = async () => {
     });
     const fetchedImages = await Promise.all(imagePromises);
     images.value = fetchedImages.sort((a,b) => new Date(b.uploadTimestamp) - new Date(a.uploadTimestamp));
-  } catch(e) { console.error("Error loading images: ", e); }
+  } catch(e) {
+    console.error("Error loading images: ", e);
+    imagesFailed.value = true;
+  }
   finally { isLoadingImages.value = false; }
 };
 
@@ -210,33 +249,21 @@ const deleteImage = async (imagePath) => {
   try {
     await deleteObject(storageRef(storage, imagePath));
     images.value = images.value.filter(img => img.path !== imagePath);
-  } catch (e) { console.error("Error deleting image: ", e); }
-};
-
-const handleCopyClick = async (image) => {
-  // We can add a status message system to Archive.vue later if desired.
-  // For now, we'll rely on the alert fallback inside the helper.
-  alert(`Attempting to copy ${image.name}...`);
-  const success = await copyImageToClipboard(image.url);
-  if (success) {
-    alert("Image copied to clipboard!");
+  } catch (e) {
+    console.error("Error deleting image: ", e);
+    setStatus('The image could not be deleted. Please try again.', 'error');
   }
 };
 
-// --- Utility: Relative Time Formatter ---
-function formatRelativeTime(ts) {
-  if (!ts?.toDate) return '...';
-  const date = ts.toDate();
-  const now = new Date();
-  const diff = now.getTime() - date.getTime();
-  const diffSeconds = Math.round(diff / 1000);
-  if (diffSeconds < 60) return `${diffSeconds}s ago`;
-  const diffMinutes = Math.round(diffSeconds / 60);
-  if (diffMinutes < 60) return `${diffMinutes}m ago`;
-  const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours}h ago`;
-  return date.toLocaleDateString();
-}
+const handleCopyClick = async (image) => {
+  setStatus(`Copying ${image.name}...`, 'info', 0);
+  const { ok, message } = await copyImageToClipboard(image.url);
+  setStatus(message, ok ? 'success' : 'error');
+};
+
+const handleDownloadClick = async (image) => {
+  if (!await forceFileDownload(image.url, image.name)) setStatus(`Failed to download ${image.name}.`, 'error');
+};
 </script>
 
 <style scoped>
@@ -277,15 +304,8 @@ function formatRelativeTime(ts) {
 .save-status.saved {
   color: #4ade80; /* A success green */
 }
-.fade-status-enter-active,
-.fade-status-leave-active {
-  transition: opacity 0.5s ease;
-}
-.fade-status-enter-from,
-.fade-status-leave-to {
-  opacity: 0;
-}
-
+.save-status.error { color: var(--error-color); }
+.retry-btn { background: none; border: none; padding: 0.25rem; font: inherit; color: var(--text-primary); text-decoration: underline; cursor: pointer; }
 
 .delete-note-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); font-size: 1.1rem; border-radius: 4px; padding: 0.25rem; }
 .delete-note-btn:hover { color: var(--error-color); background-color: rgba(244, 63, 94, 0.1); }
