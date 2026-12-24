@@ -16,7 +16,7 @@
       <div v-else-if="!activeNotes.length" class="state">No active notes found. Click "+ New Note" to start.</div>
       <div v-else class="notes-grid">
         <article v-for="note in activeNotes" :key="note.id" class="note-card panel">
-          <div class="note-content" @focusout="onEditEnd">
+          <div class="note-content" @focusout="onEditEnd(note.id)">
             <TiptapEditor
               :model-value="drafts.get(note.id) ?? note.content"
               @update:model-value="(newContent) => noteSaver.edit(note.id, newContent)"
@@ -126,8 +126,11 @@ const updateNoteOrder = () => {
   }
 };
 watch(allNotes, updateNoteOrder);
-// Wait a moment before sorting, so that notes don't move under a click.
-const onEditEnd = () => setTimeout(updateNoteOrder, 1500);
+const onEditEnd = (noteId) => {
+  noteSaver.flush(noteId);
+  // Wait a moment before sorting, so that notes don't move under a click.
+  setTimeout(updateNoteOrder, 1500);
+};
 const activeNotes = computed(() => {
   const byId = new Map(allNotes.value.filter(n => !n.isDeleted).map(n => [n.id, n]));
   return noteOrder.value.filter(id => byId.has(id)).map(id => byId.get(id));

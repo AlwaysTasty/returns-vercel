@@ -43,4 +43,9 @@ h1 { font-size: 18px; font-weight: 600; white-space: nowrap; }
   h1 { font-size: 17px; }
   .shift { padding-left: 10px; }
 }
+@media (max-width: 350px) {
+  .header { gap: 8px; font-size: 14px; }
+  h1 { font-size: 14px; }
+  .shift { padding-left: 8px; }
+}
 </style>
