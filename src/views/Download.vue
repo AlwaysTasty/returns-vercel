@@ -15,6 +15,7 @@
       </div>
 
       <div v-if="isLoading.images" class="loading-state">Loading images...</div>
+      <div v-else-if="loadFailed.images" class="empty-state">Images could not be loaded. Check your connection, then open this page again.</div>
       <div v-else-if="!images.length" class="empty-state">No images found from today or yesterday.</div>
       <div class="image-grid-container">
         <div v-for="image in images" :key="image.path" class="image-display-card">
@@ -49,17 +50,19 @@
       </div>
 
       <div v-if="isLoading.returns" class="loading-state">Loading returns...</div>
+      <div v-else-if="loadFailed.returns" class="empty-state">The returns file could not be loaded. Check your connection, then open this page again.</div>
       <div v-else-if="!csvFile" class="empty-state">No returns file found for today.</div>
       <div v-else class="table-container">
         <h4>Preview: {{ csvFile.name }}</h4>
+        <p class="meta-item">Uploaded {{ formatTimestamp(csvFile.created) }}</p>
           <table class="item-table csv-preview-table">
-            <thead v-if="csvHeaders.length > 0">
+            <thead>
               <tr>
-                <th v-for="(header, index) in csvHeaders" :key="index">{{ header }}</th>
+                <th v-for="(header, index) in report.headers" :key="index">{{ header }}</th>
               </tr>
             </thead>
-            <tbody v-if="csvBody.length > 0">
-              <tr v-for="(row, rowIndex) in csvBody" :key="rowIndex">
+            <tbody>
+              <tr v-for="(row, rowIndex) in report.rows" :key="rowIndex">
                 <td v-for="(cell, cellIndex) in row" :key="cellIndex">{{ cell }}</td>
               </tr>
             </tbody>
@@ -67,40 +70,26 @@
       </div>
     </div>
 
-    <!-- Global Status Message -->
-    <transition name="fade">
-      <div v-if="statusMessage" class="status-message" :class="statusType">
-        {{ statusMessage }}
-      </div>
-    </transition>
-
+    <StatusMessage :message="statusMessage" :type="statusType" />
   </div>
 </template>
 
 <script setup>
-import { ref, onMounted, reactive,computed } from 'vue';
+import { ref, onMounted, reactive } from 'vue';
 import { storage } from '../services/firebase';
 import { listAll, getDownloadURL, getMetadata, deleteObject, ref as storageRef } from 'firebase/storage';
 import { formatTimestamp, forceFileDownload, copyImageToClipboard } from '../utils/formatters.js';
+import { parseReport, pickLatestReport } from '../utils/reports.js';
+import { useStatus } from '../composables/useStatus';
+import StatusMessage from '../components/StatusMessage.vue';
 
 // --- Reactive State ---
 const images = ref([]);
 const csvFile = ref(null);
-const csvRows = ref([]);
+const report = ref({ headers: [], rows: [] });
 const isLoading = reactive({ images: true, returns: true });
-const statusMessage = ref('');
-const statusType = ref('');
-
-// --- NEW: Defensive Computed Properties for CSV ---
-const csvHeaders = computed(() => {
-  // Return the first row as headers, or an empty array if no data exists
-  return csvRows.value.length > 0 ? csvRows.value[0] : [];
-});
-
-const csvBody = computed(() => {
-  // Return all rows except the first, or an empty array
-  return csvRows.value.length > 1 ? csvRows.value.slice(1) : [];
-});
+const loadFailed = reactive({ images: false, returns: false });
+const { statusMessage, statusType, setStatus } = useStatus();
 
 // --- Lifecycle Hook ---
 onMounted(() => {
@@ -109,31 +98,21 @@ onMounted(() => {
 });
 
 
-const setStatus = (message, type, duration = 4000) => {
-  statusMessage.value = message;
-  statusType.value = type;
-  setTimeout(() => statusMessage.value = '', duration);
-};
-
 const handleCopyClick = async (image) => {
-  setStatus(`Copying ${image.name}...`, 'info', 3000);
-  const success = await copyImageToClipboard(image.url);
-  if (success) {
-    setStatus(`✅ Image copied to clipboard!`, 'success');
-  } else {
-    setStatus('❌ Could not copy image. Check console for details.', 'error');
-  }
+  setStatus(`Copying ${image.name}...`, 'info', 0);
+  const { ok, message } = await copyImageToClipboard(image.url);
+  setStatus(`${ok ? '✅' : '❌'} ${message}`, ok ? 'success' : 'error');
 };
 
-
-const triggerDownload = (image) => {
+const triggerDownload = async (image) => {
   setStatus(`Preparing to download ${image.name}...`, 'info', 2000);
-  forceFileDownload(image.url, image.name);
+  if (!await forceFileDownload(image.url, image.name)) setStatus(`❌ Failed to download ${image.name}.`, 'error');
 };
 
 // --- Core Fetching Logic ---
 const fetchImages = async () => {
   isLoading.images = true;
+  loadFailed.images = false;
   images.value = [];
   const imageFolderRef = storageRef(storage, 'images');
 
@@ -172,7 +151,7 @@ const fetchImages = async () => {
 
   } catch (error) {
     console.error("Failed to load images:", error);
-    setStatus('❌ Failed to load images.', 'error');
+    loadFailed.images = true;
   } finally {
     isLoading.images = false;
   }
@@ -181,9 +160,10 @@ const fetchImages = async () => {
 
 const fetchCsv = async () => {
   isLoading.returns = true;
+  loadFailed.returns = false;
   const returnsFolderRef = storageRef(storage, 'returns');
   csvFile.value = null;
-  csvRows.value = [];
+  report.value = { headers: [], rows: [] };
 
   try {
     const res = await listAll(returnsFolderRef);
@@ -195,30 +175,18 @@ const fetchCsv = async () => {
     });
     const allFiles = await Promise.all(filePromises);
 
-    const todayStart = new Date(new Date().setHours(0, 0, 0, 0));
-    const todaysFile = allFiles
-      .filter(file => new Date(file.created.setHours(0, 0, 0, 0)).getTime() === todayStart.getTime())
-      .sort((a, b) => b.created - a.created)[0];
+    const latest = pickLatestReport(allFiles);
+    if (!latest) return;
 
-    if (!todaysFile) return;
-
-    const url = await getDownloadURL(todaysFile.ref);
-    csvFile.value = { name: todaysFile.name, url };
-
+    const url = await getDownloadURL(latest.ref);
     const response = await fetch(url);
-    const text = await response.text();
-
-    // NEW: Improved parsing logic
-    csvRows.value = text
-      .trim()
-      .split('\n')
-      .map(row => row.trim())
-      .filter(row => row && !row.startsWith('Terminal:') && !row.startsWith('==='))
-      .map(row => row.split(',').map(cell => cell.replace(/"/g, '')));
+    if (!response.ok) throw new Error(`Report could not be read: ${response.status}`);
+    report.value = parseReport(await response.text());
+    csvFile.value = latest;
 
   } catch (error) {
     console.error("Failed to load CSV:", error);
-    setStatus('❌ Failed to load returns CSV.', 'error');
+    loadFailed.returns = true;
   } finally {
     isLoading.returns = false;
   }
@@ -288,15 +256,17 @@ const clearFolder = async (folderPath) => {
 const downloadAllImages = async () => {
   if (!images.value.length) return;
   
-  setStatus(`Starting batch download of ${images.value.length} images...`, 'info');
+  const total = images.value.length;
+  setStatus(`Starting batch download of ${total} images...`, 'info', 0);
 
+  let failed = 0;
   for (const image of images.value) {
-    // We now call the global, imported helper function
-    await forceFileDownload(image.url, image.name);
+    if (!await forceFileDownload(image.url, image.name)) failed++;
     await new Promise(resolve => setTimeout(resolve, 300));
   }
 
-  setStatus('✅ Batch download complete!', 'success');
+  if (failed) setStatus(`❌ ${failed} of ${total} images could not be downloaded.`, 'error', 8000);
+  else setStatus('✅ Batch download complete!', 'success');
 };
 
 
