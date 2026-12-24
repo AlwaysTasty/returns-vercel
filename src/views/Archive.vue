@@ -197,8 +197,7 @@ const loadImages = async () => {
   try {
     const res = await listAll(listRef);
     const imagePromises = res.items.map(async (itemRef) => {
-      const url = await getDownloadURL(itemRef);
-      const metadata = await getMetadata(itemRef);
+      const [url, metadata] = await Promise.all([getDownloadURL(itemRef), getMetadata(itemRef)]);
       const customMeta = metadata.customMetadata || {};
       return {
         name: itemRef.name,

@@ -66,7 +66,8 @@ import { ref, onMounted, reactive } from 'vue';
 import { storage } from '../services/firebase';
 import { listAll, getDownloadURL, getMetadata, deleteObject, ref as storageRef } from 'firebase/storage';
 import { formatTimestamp, forceFileDownload, copyImageToClipboard } from '../utils/formatters.js';
-import { parseReport, pickLatestReport } from '../utils/reports.js';
+import { isRecent, mayBeRecent } from '../utils/images.js';
+import { mayBeCurrentReport, parseReport, pickLatestReport } from '../utils/reports.js';
 import { useStatus } from '../composables/useStatus';
 import StatusMessage from '../components/StatusMessage.vue';
 
@@ -104,9 +105,8 @@ const fetchImages = async () => {
 
   try {
     const res = await listAll(imageFolderRef);
-    const filePromises = res.items.map(async (itemRef) => {
-      const url = await getDownloadURL(itemRef);
-      const metadata = await getMetadata(itemRef);
+    const filePromises = res.items.filter(({ name }) => mayBeRecent(name)).map(async (itemRef) => {
+      const [url, metadata] = await Promise.all([getDownloadURL(itemRef), getMetadata(itemRef)]);
       
       const uploadTimestamp = metadata.customMetadata?.uploadTimestamp || metadata.timeCreated;
       
@@ -122,17 +122,8 @@ const fetchImages = async () => {
 
     const allFiles = await Promise.all(filePromises);
 
-    // Today and yesterday
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0]; // "YYYY-MM-DD"
-    const yesterday = new Date(now.getTime() - (24 * 60 * 60 * 1000));
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-
     images.value = allFiles
-      .filter(file => {
-        const fileDateStr = file.uploadTimestamp.toISOString().split('T')[0];
-        return fileDateStr === todayStr || fileDateStr === yesterdayStr;
-      })
+      .filter(({ uploadTimestamp }) => isRecent(uploadTimestamp))
       .sort((a, b) => b.uploadTimestamp - a.uploadTimestamp);
 
   } catch (error) {
@@ -152,9 +143,7 @@ const fetchCsv = async () => {
 
   try {
     const res = await listAll(returnsFolderRef);
-    if (res.items.length === 0) return;
-
-    const filePromises = res.items.map(async (itemRef) => {
+    const filePromises = res.items.filter(({ name }) => mayBeCurrentReport(name)).map(async (itemRef) => {
       const metadata = await getMetadata(itemRef);
       return { ref: itemRef, name: itemRef.name, created: new Date(metadata.timeCreated) };
     });

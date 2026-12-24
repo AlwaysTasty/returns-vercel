@@ -2,13 +2,22 @@
 import { startOfDay } from './dates.js';
 import { getShiftStart } from './returns.js';
 
+// Today, and during Shift 2 also since the shift began.
+const getWindowStart = (now) => new Date(Math.min(startOfDay(now), getShiftStart(now)));
+
+/** False only when the date in the name proves that the report is too old to be shown. */
+export function mayBeCurrentReport(name, now = new Date()) {
+  const [, date] = name.match(/^report-(\d{4}-\d{2}-\d{2})\.csv$/) ?? [];
+  return !date || date >= getWindowStart(now).toISOString().split('T')[0];
+}
+
 /**
  * The newest report uploaded today. During Shift 2 this also covers anything
  * uploaded since the shift began, so a report does not vanish at midnight.
  * @param {{ created: Date }[]} files
  */
 export function pickLatestReport(files, now = new Date()) {
-  const since = Math.min(startOfDay(now), getShiftStart(now));
+  const since = getWindowStart(now);
   return files
     .filter((file) => file.created >= since)
     .sort((a, b) => b.created - a.created)[0];
