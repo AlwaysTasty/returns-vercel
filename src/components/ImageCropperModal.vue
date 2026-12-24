@@ -15,12 +15,15 @@
             :stencil-props="{
               aspectRatio: 16/10
             }"
+            @ready="isReady = true"
+            @error="errorMessage = 'This image cannot be opened in this browser.'"
           />
         </div>
 
+        <p v-if="errorMessage" class="crop-error" role="alert">{{ errorMessage }}</p>
         <div class="modal-footer">
           <button class="btn btn-secondary" @click="$emit('close')">Cancel</button>
-          <button class="btn btn-primary" @click="cropAndSave">Apply Crop</button>
+          <button class="btn btn-primary" @click="cropAndSave" :disabled="!isReady">Apply Crop</button>
         </div>
       </div>
     </div>
@@ -38,16 +41,15 @@ const props = defineProps({
 const emit = defineEmits(['close', 'crop']);
 
 const cropperRef = ref(null);
+const isReady = ref(false);
+const errorMessage = ref('');
 
 const cropAndSave = () => {
-  if (cropperRef.value) {
-    const { blob } = cropperRef.value.getResult();
-    if (blob) {
-      // Emit the cropped image data (as a Blob) back to the parent
-      emit('crop', blob);
-      emit('close');
-    }
-  }
+  const { canvas } = cropperRef.value.getResult();
+  canvas.toBlob((blob) => {
+    if (blob) emit('crop', blob);
+    else errorMessage.value = 'Cropping failed. Please try again.';
+  }, 'image/jpeg', 0.95);
 };
 </script>
 
@@ -58,6 +60,7 @@ const cropAndSave = () => {
 .modal-header h3 { margin: 0; }
 .close-btn { background: none; border: none; font-size: 1.5rem; color: var(--text-secondary); cursor: pointer; }
 .cropper-container { height: 60vh; max-height: 500px; width: 100%; background-color: var(--background-primary); }
+.crop-error { margin: 0; padding: 0.75rem 1.5rem; color: var(--error-color); }
 .cropper { height: 100%; width: 100%; }
 .modal-footer { display: flex; justify-content: flex-end; gap: 1rem; padding: 1rem 1.5rem; background-color: #313138; border-top: 1px solid var(--border-color); border-radius: 0 0 12px 12px; }
 .modal-fade-enter-active, .modal-fade-leave-active { transition: all 0.3s ease; }

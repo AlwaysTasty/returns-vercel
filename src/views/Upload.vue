@@ -74,15 +74,16 @@
         </div>
         <div v-else class="general-file-list-container">
            <transition-group name="list" tag="ul" class="general-file-list">
-            <li v-for="(file, index) in generalFilesToUpload" :key="file.name + index">
+            <li v-for="{ id, file } in generalFilesToUpload" :key="id">
               <span class="file-icon">📄</span>
               <div class="general-file-info">
                 <span>{{ file.name }}</span>
                 <small>{{ formatFileSize(file.size) }}</small>
               </div>
-              <button @click="removeGeneralFile(index)" class="remove-btn-simple">×</button>
+              <button @click="removeGeneralFile(id)" class="remove-btn-simple" title="Remove file">×</button>
             </li>
           </transition-group>
+          <label for="generalFileInput" class="btn btn-secondary add-more-btn">Browse Files</label>
         </div>
       </div>
       
@@ -121,73 +122,186 @@
 </template>
 
 <script setup>
-import { ref, nextTick } from 'vue';
+import { ref, nextTick, onUnmounted } from 'vue';
 import { useAuth } from '../composables/useAuth';
 import { storage } from '../services/firebase';
 import { ref as storageRef, uploadBytes } from 'firebase/storage';
+import { cleanFileName, formatFileSize, formatTimestamp } from '../utils/formatters.js';
 import DateTimePicker from '../components/DateTimePicker.vue';
-import ImageCropperModal from '../components/ImageCropperModal.vue'; // <-- Import new component
+import ImageCropperModal from '../components/ImageCropperModal.vue';
 
-// --- State for Image Uploader ---
 const { user } = useAuth();
+const uploaderEmail = () => user.value?.email || 'unknown';
+
+const uploadLog = ref([]);
+const log = (type, message) => uploadLog.value.push({ type, message });
+
+// --- Image staging ---
 const stagedFiles = ref([]);
 const isUploading = ref(false);
+
+const handleFileSelection = (event) => {
+  const newFiles = Array.from(event.target.files).map((file) => {
+    const parts = file.name.split('.');
+    const extension = parts.length > 1 ? `.${parts.pop()}` : '';
+    const name = parts.join('.');
+    return {
+      id: Date.now() + Math.random(),
+      file,
+      previewUrl: URL.createObjectURL(file),
+      uploadDate: new Date(),
+      remarks: '',
+      editableName: name,
+      originalName: name,
+      extension,
+      isEditingName: false,
+      inputRef: null,
+    };
+  });
+  stagedFiles.value.push(...newFiles);
+  event.target.value = '';
+};
+
+const removeFile = (id) => {
+  const fileToRemove = stagedFiles.value.find((item) => item.id === id);
+  if (fileToRemove) URL.revokeObjectURL(fileToRemove.previewUrl);
+  stagedFiles.value = stagedFiles.value.filter((item) => item.id !== id);
+};
+
+onUnmounted(() => stagedFiles.value.forEach((item) => URL.revokeObjectURL(item.previewUrl)));
+
+// --- Names ---
+const startNameEdit = async (item) => {
+  item.isEditingName = true;
+  await nextTick();
+  if (item.inputRef) { item.inputRef.focus(); item.inputRef.select(); }
+};
+const saveName = (item) => {
+  item.editableName = cleanFileName(item.editableName) || item.originalName;
+  item.originalName = item.editableName;
+  item.isEditingName = false;
+};
+const cancelNameEdit = (item) => {
+  item.editableName = item.originalName;
+  item.isEditingName = false;
+};
+
+// --- Date picker ---
 const editingFile = ref(null);
 const isPickerOpen = ref(false);
+const openPicker = (item) => { editingFile.value = item; isPickerOpen.value = true; };
+const closePicker = () => { isPickerOpen.value = false; editingFile.value = null; };
+const handleDateUpdate = (newDate) => { if (editingFile.value) editingFile.value.uploadDate = newDate; };
 
-// --- NEW State for the Cropper ---
+// --- Cropper ---
 const isCropperOpen = ref(false);
 const editingFileForCrop = ref(null);
-
-// --- State for General File Uploader ---
-const generalFilesToUpload = ref([]);
-const isUploadingGeneralFiles = ref(false);
-const isDragOver = ref(false);
-
-// --- Common State ---
-const uploadLog = ref([]);
-
-// --- NEW Logic for Cropper ---
+const openCropper = (item) => { editingFileForCrop.value = item; isCropperOpen.value = true; };
+const closeCropper = () => { isCropperOpen.value = false; editingFileForCrop.value = null; };
 const handleCrop = (croppedBlob) => {
-  const fileItem = editingFileForCrop.value;
-  if (fileItem) {
-    URL.revokeObjectURL(fileItem.previewUrl);
-    fileItem.previewUrl = URL.createObjectURL(croppedBlob);
-    const finalName = `${fileItem.editableName}${fileItem.extension}`;
-    const newFile = new File([croppedBlob], finalName, { type: croppedBlob.type });
-    fileItem.file = newFile;
+  const item = editingFileForCrop.value;
+  if (item) {
+    URL.revokeObjectURL(item.previewUrl);
+    item.previewUrl = URL.createObjectURL(croppedBlob);
+    item.file = new File([croppedBlob], `${item.editableName}${item.extension}`, { type: croppedBlob.type });
   }
   closeCropper();
 };
 
-const openCropper = (item) => {
-  editingFileForCrop.value = item;
-  isCropperOpen.value = true;
+// --- Image upload ---
+const loadImage = (file) => new Promise((resolve, reject) => {
+  const url = URL.createObjectURL(file);
+  const image = new Image();
+  image.onload = () => { URL.revokeObjectURL(url); resolve(image); };
+  image.onerror = () => { URL.revokeObjectURL(url); reject(new Error('This image could not be read.')); };
+  image.src = url;
+});
+
+/** Shrinks to at most 1920 px wide, then lowers the quality until the image is about 150 KB. */
+const compressImage = async (file, targetSizeKB = 150, maxWidth = 1920) => {
+  const image = await loadImage(file);
+  const scale = Math.min(1, maxWidth / image.width);
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width * scale;
+  canvas.height = image.height * scale;
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+
+  for (let quality = 0.8; ; quality -= 0.1) {
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality));
+    if (!blob) throw new Error('Canvas to Blob conversion failed');
+    if (blob.size / 1024 <= targetSizeKB || quality <= 0.4) return blob;
+  }
 };
 
-const closeCropper = () => {
-  isCropperOpen.value = false;
-  editingFileForCrop.value = null;
+const uploadImages = async () => {
+  isUploading.value = true;
+  uploadLog.value = [];
+  log('info', '🚀 Starting image uploads...');
+  let failed = 0;
+
+  // Work from a copy, because each image leaves the page once it is uploaded.
+  for (const item of [...stagedFiles.value]) {
+    const finalName = `${cleanFileName(item.editableName) || item.originalName}${item.extension}`;
+    const metadata = {
+      customMetadata: {
+        uploaderEmail: uploaderEmail(),
+        uploadTimestamp: item.uploadDate.toISOString(),
+        remarks: item.remarks || '',
+      },
+    };
+    log('info', `Compressing ${finalName}...`);
+    try {
+      const compressedBlob = await compressImage(item.file);
+      await uploadBytes(storageRef(storage, `images/${item.uploadDate.getTime()}_${finalName}`), compressedBlob, metadata);
+      log('success', `✅ Uploaded ${finalName}`);
+      removeFile(item.id);
+    } catch (error) {
+      console.error('Upload failed for', finalName, error);
+      log('error', `❌ Failed ${finalName}`);
+      failed++;
+    }
+  }
+
+  isUploading.value = false;
+  if (failed) log('error', `${failed} image(s) did not upload. They are still on this page, so you can try again.`);
+  else log('info', '🏁 All image uploads finished.');
 };
 
+// --- Other files ---
+const generalFilesToUpload = ref([]);
+const isUploadingGeneralFiles = ref(false);
+const isDragOver = ref(false);
 
-// --- All Other Logic (unchanged from your file) ---
-const handleFileSelection = (event) => { const newFiles = Array.from(event.target.files).map(file => { const parts = file.name.split('.'); const extension = parts.length > 1 ? `.${parts.pop()}` : ''; const name = parts.join('.'); return { id: Date.now() + Math.random(), file, previewUrl: URL.createObjectURL(file), uploadDate: new Date(), remarks: '', editableName: name, originalName: name, extension, isEditingName: false, inputRef: null, }; }); stagedFiles.value.push(...newFiles); event.target.value = ''; };
-const removeFile = (id) => { const fileToRemove = stagedFiles.value.find(item => item.id === id); if (fileToRemove) URL.revokeObjectURL(fileToRemove.previewUrl); stagedFiles.value = stagedFiles.value.filter(item => item.id !== id); };
-const startNameEdit = async (item) => { item.isEditingName = true; await nextTick(); if (item.inputRef) { item.inputRef.focus(); item.inputRef.select(); } };
-const saveName = (item) => { if (item.editableName.trim() === '') { item.editableName = item.originalName; } item.originalName = item.editableName; item.isEditingName = false; };
-const cancelNameEdit = (item) => { item.editableName = item.originalName; item.isEditingName = false; };
-const openPicker = (fileItem) => { editingFile.value = fileItem; isPickerOpen.value = true; };
-const closePicker = () => { isPickerOpen.value = false; editingFile.value = null; };
-const handleDateUpdate = (newDate) => { if (editingFile.value) editingFile.value.uploadDate = newDate; };
-const formatTimestamp = (date) => date.toLocaleString('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false }).replace(',', '');
-const formatFileSize = (bytes) => { if (bytes === 0) return '0 B'; const k = 1024; const i = Math.floor(Math.log(bytes) / Math.log(k)); return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${['B', 'KB', 'MB', 'GB'][i]}`; };
-const uploadImages = async () => { isUploading.value = true; uploadLog.value = [{ type: 'info', message: '🚀 Starting image uploads...' }]; for (const item of stagedFiles.value) { const finalName = `${item.editableName.trim()}${item.extension}`; const metadata = { customMetadata: { uploaderEmail: user.value?.email || 'unknown', uploadTimestamp: item.uploadDate.toISOString(), remarks: item.remarks || '' } }; const fileName = `images/${item.uploadDate.getTime()}_${finalName}`; uploadLog.value.push({ type: 'info', message: `Compressing ${finalName}...` }); try { const compressedBlob = await compressImageToTargetSize(item.file); await uploadBytes(storageRef(storage, fileName), compressedBlob, metadata); uploadLog.value.push({ type: 'success', message: `✅ Uploaded ${finalName}` }); } catch (error) { console.error("Upload failed for", finalName, error); uploadLog.value.push({ type: 'error', message: `❌ Failed ${finalName}` }); } } isUploading.value = false; uploadLog.value.push({ type: 'info', message: '🏁 All image uploads finished.' }); stagedFiles.value.forEach(item => URL.revokeObjectURL(item.previewUrl)); stagedFiles.value = []; };
-async function compressImageToTargetSize(file, targetSizeKB = 150, maxWidth = 1920) { return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = (event) => { const img = new Image(); img.onload = () => { const scale = Math.min(1, maxWidth / img.width); const canvas = document.createElement("canvas"); canvas.width = img.width * scale; canvas.height = img.height * scale; const ctx = canvas.getContext("2d"); ctx.drawImage(img, 0, 0, canvas.width, canvas.height); let quality = 0.8; const attemptCompression = (q) => { canvas.toBlob( (blob) => { if (!blob) { return reject(new Error('Canvas to Blob conversion failed')); } if (blob.size / 1024 <= targetSizeKB || q <= 0.4) { resolve(blob); } else { attemptCompression(q - 0.1); } }, "image/jpeg", q ); }; attemptCompression(quality); }; img.onerror = (err) => reject(err); img.src = event.target.result; }; reader.onerror = (err) => reject(err); reader.readAsDataURL(file); }); }
-const handleGeneralFileDrop = (event) => { isDragOver.value = false; const files = event.dataTransfer.files; if (files) { generalFilesToUpload.value.push(...Array.from(files)); } };
-const handleGeneralFileSelection = (event) => { const files = event.target.files; if (files) { generalFilesToUpload.value.push(...Array.from(files)); } event.target.value = ''; };
-const removeGeneralFile = (index) => { generalFilesToUpload.value.splice(index, 1); };
-const uploadGeneralFiles = async () => { isUploadingGeneralFiles.value = true; uploadLog.value.push({ type: 'info', message: '🚀 Starting general file uploads...' }); const metadata = { customMetadata: { uploaderEmail: user.value?.email || 'unknown' } }; for (const file of generalFilesToUpload.value) { const fileName = `files/${Date.now()}_${file.name}`; uploadLog.value.push({ type: 'info', message: `Uploading ${file.name}...` }); try { await uploadBytes(storageRef(storage, fileName), file, metadata); uploadLog.value.push({ type: 'success', message: `✅ Uploaded ${file.name}` }); } catch (error) { console.error("General upload failed for", file.name, error); uploadLog.value.push({ type: 'error', message: `❌ Failed ${file.name}` }); } } isUploadingGeneralFiles.value = false; uploadLog.value.push({ type: 'info', message: '🏁 All general file uploads finished.' }); generalFilesToUpload.value = []; };
+const addGeneralFiles = (files) => {
+  generalFilesToUpload.value.push(...Array.from(files || []).map((file) => ({ id: Date.now() + Math.random(), file })));
+};
+const handleGeneralFileDrop = (event) => { isDragOver.value = false; addGeneralFiles(event.dataTransfer.files); };
+const handleGeneralFileSelection = (event) => { addGeneralFiles(event.target.files); event.target.value = ''; };
+const removeGeneralFile = (id) => { generalFilesToUpload.value = generalFilesToUpload.value.filter((item) => item.id !== id); };
+
+const uploadGeneralFiles = async () => {
+  isUploadingGeneralFiles.value = true;
+  log('info', '🚀 Starting general file uploads...');
+  const metadata = { customMetadata: { uploaderEmail: uploaderEmail() } };
+  let failed = 0;
+
+  for (const { id, file } of [...generalFilesToUpload.value]) {
+    log('info', `Uploading ${file.name}...`);
+    try {
+      await uploadBytes(storageRef(storage, `files/${Date.now()}_${file.name}`), file, metadata);
+      log('success', `✅ Uploaded ${file.name}`);
+      removeGeneralFile(id);
+    } catch (error) {
+      console.error('General upload failed for', file.name, error);
+      log('error', `❌ Failed ${file.name}`);
+      failed++;
+    }
+  }
+
+  isUploadingGeneralFiles.value = false;
+  if (failed) log('error', `${failed} file(s) did not upload. They are still on this page, so you can try again.`);
+  else log('info', '🏁 All general file uploads finished.');
+};
 </script>
 
 <style scoped>
@@ -253,6 +367,7 @@ h4 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margi
 .drop-zone.is-dragover { border-color: var(--accent-primary); background-color: #313138; }
 .drop-zone-prompt { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; color: var(--text-secondary); }
 .general-file-list-container { max-height: 300px; overflow-y: auto; }
+.add-more-btn { margin-top: 1rem; }
 .general-file-list { list-style: none; padding: 0; margin: 0; }
 .general-file-list li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; border-radius: 6px; background-color: #313138; }
 .general-file-list li:not(:last-child) { margin-bottom: 0.5rem; }

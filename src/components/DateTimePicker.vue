@@ -37,6 +37,7 @@
 <script setup>
 import { ref, computed } from 'vue';
 import WheelPicker from './WheelPicker.vue';
+import { fromDateValue, toDateValue } from '../utils/dates.js';
 
 const props = defineProps({
   initialDate: { type: Date, required: true },
@@ -44,7 +45,7 @@ const props = defineProps({
 const emit = defineEmits(['close', 'update']);
 
 // --- State for individual pickers ---
-const selectedDate = ref(props.initialDate.toISOString().split('T')[0]); // YYYY-MM-DD
+const selectedDate = ref(toDateValue(props.initialDate));
 const selectedHour = ref(props.initialDate.getHours());
 const selectedMinute = ref(props.initialDate.getMinutes());
 
@@ -52,16 +53,13 @@ const selectedMinute = ref(props.initialDate.getMinutes());
 const dateItems = computed(() => {
   const items = [];
   const today = new Date();
+  const todayValue = toDateValue(today);
   // Generate dates from 1 year ago to 1 year from now
   for (let i = -365; i <= 365; i++) {
-    const d = new Date();
-    d.setDate(today.getDate() + i);
-    const value = d.toISOString().split('T')[0];
-    let label = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-    if (value === today.toISOString().split('T')[0]) {
-      label = `Today, ${label}`;
-    }
-    items.push({ label, value });
+    const date = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const value = toDateValue(date);
+    const label = date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+    items.push({ label: value === todayValue ? `Today, ${label}` : label, value });
   }
   return items;
 });
@@ -76,10 +74,7 @@ const minuteItems = computed(() =>
 
 // --- Save Action ---
 function save() {
-  const [year, month, day] = selectedDate.value.split('-').map(Number);
-  // Reconstruct date from parts
-  const newDate = new Date(year, month - 1, day, selectedHour.value, selectedMinute.value);
-  emit('update', newDate);
+  emit('update', fromDateValue(selectedDate.value, selectedHour.value, selectedMinute.value));
   emit('close');
 }
 </script>
