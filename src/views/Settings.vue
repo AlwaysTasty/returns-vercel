@@ -2,14 +2,16 @@
   <div>
     <section v-if="telegramParams.id" class="section">
       <h2>Connect Telegram</h2>
-      <p class="telegram-question">Do you want to link the Telegram account <strong>{{ telegramParams.username || telegramParams.id }}</strong> to your current account ({{ user?.email }})?</p>
-      <button class="btn btn-primary" :disabled="isLinking" @click="linkTelegram">{{ isLinking ? 'Linking...' : 'Yes, Link Account' }}</button>
-      <StatusMessage class="message" :message="linkMessage" :type="linkStatus" />
+      <div class="section-body">
+        <p class="telegram-question">Do you want to link the Telegram account <strong>{{ telegramParams.username || telegramParams.id }}</strong> to your current account ({{ user?.email }})?</p>
+        <button class="btn btn-primary" :disabled="isLinking" @click="linkTelegram">{{ isLinking ? 'Linking...' : 'Yes, Link Account' }}</button>
+        <StatusMessage class="message" :message="linkMessage" :type="linkStatus" />
+      </div>
     </section>
 
     <section class="section">
       <h2>Account Settings</h2>
-      <div class="settings-list panel">
+      <div>
         <div class="setting-item">
           <span class="setting-name">Logged In As</span>
           <span class="user-email">{{ user?.email || 'Loading...' }}</span>
@@ -27,7 +29,7 @@
 
     <section class="section">
       <h2>Danger Zone</h2>
-      <div class="settings-list panel">
+      <div>
         <div class="setting-item">
           <div class="danger-text">
             <span class="setting-name">Delete Account</span>
@@ -145,14 +147,15 @@ const handleDeleteAccount = async () => {
 </script>
 
 <style scoped>
-.telegram-question { margin: 4px 0 16px; }
-.settings-list { margin-top: 12px; padding: 0 20px; }
-.setting-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 76px; padding: 16px 0; }
+.telegram-question { margin-bottom: 12px; }
+.setting-item { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; min-height: 56px; padding: 12px; }
 .setting-item + .setting-item { border-top: 1px solid var(--line); }
-.setting-name { font-weight: 600; }
-.user-email { min-width: 0; overflow-wrap: anywhere; color: var(--text-muted); }
-.input-with-button { display: flex; gap: 12px; flex: 0 1 360px; }
-.danger-text { flex: 1 1 320px; max-width: 65ch; }
-.message { margin-top: 16px; }
-@media (max-width: 560px) { .settings-list { padding: 0 16px; } .input-with-button { flex-basis: 100%; } }
+.setting-name { flex: 0 0 200px; font-weight: 600; }
+.user-email { min-width: 0; overflow-wrap: anywhere; font-family: var(--mono); }
+.input-with-button { display: flex; gap: 8px; flex: 0 1 400px; }
+.danger-text { flex: 1 1 320px; display: flex; flex-wrap: wrap; gap: 4px 24px; }
+.danger-text p { flex: 1 1 320px; max-width: 72ch; }
+.section > .message { margin: 0 12px 12px; }
+.section-body .message { margin-top: 12px; }
+@media (max-width: 560px) { .setting-name, .input-with-button { flex-basis: 100%; } }
 </style>

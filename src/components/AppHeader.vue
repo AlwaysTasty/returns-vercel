@@ -2,6 +2,7 @@
   <header class="header">
     <h1>Returns Calculator v3.4</h1>
     <span class="shift">Shift {{ shift }}</span>
+    <span class="shift-hours">{{ SHIFT_HOURS[shift] }}</span>
     <button class="btn btn-quiet logout" @click="handleLogout">Logout</button>
   </header>
 </template>
@@ -10,7 +11,7 @@
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { useAuth } from '../composables/useAuth';
-import { getShift } from '../utils/returns.js';
+import { getShift, SHIFT_HOURS } from '../utils/returns.js';
 
 const router = useRouter();
 const { logout } = useAuth();
@@ -33,19 +34,15 @@ const handleLogout = async () => {
 </script>
 
 <style scoped>
-.header { display: flex; align-items: center; gap: 14px; }
-h1 { font-size: 18px; font-weight: 600; white-space: nowrap; }
-.shift { padding-left: 14px; border-left: 1px solid #3a3a3e; color: var(--text-muted); white-space: nowrap; }
-.logout { margin-left: auto; margin-right: -12px; padding: 0 12px; }
+.header { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 var(--edge); background-color: var(--strip); border-bottom: 1px solid var(--line); }
+h1 { font-size: 14px; font-weight: 600; white-space: nowrap; }
+.shift { padding: 0 8px; font: 12px/20px var(--mono); white-space: nowrap; border: 1px solid var(--field-line); border-radius: var(--radius); }
+.shift-hours { font: 12px/20px var(--mono); color: var(--text-muted); white-space: nowrap; }
+.logout { margin-left: auto; margin-right: -12px; }
 
-@media (max-width: 400px) {
-  .header { gap: 10px; }
-  h1 { font-size: 17px; }
-  .shift { padding-left: 10px; }
+@media (max-width: 768px) {
+  .header { min-height: 44px; }
+  .shift-hours { display: none; }
 }
-@media (max-width: 350px) {
-  .header { gap: 8px; font-size: 14px; }
-  h1 { font-size: 14px; }
-  .shift { padding-left: 8px; }
-}
+@media (max-width: 350px) { .header { gap: 8px; } }
 </style>

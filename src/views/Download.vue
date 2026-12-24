@@ -22,8 +22,8 @@
               <p v-if="image.remarks" class="remarks-text">"{{ image.remarks }}"</p>
             </div>
             <div class="image-actions">
-              <button class="btn btn-secondary btn-small" @click="handleCopyClick(image)">Copy</button>
-              <button class="btn btn-primary btn-small" @click="triggerDownload(image)">Download</button>
+              <button class="btn btn-secondary" @click="handleCopyClick(image)">Copy</button>
+              <button class="btn btn-primary" @click="triggerDownload(image)">Download</button>
             </div>
           </div>
         </article>
@@ -39,8 +39,8 @@
       <div v-if="isLoading.returns" class="state">Loading returns...</div>
       <div v-else-if="loadFailed.returns" class="state">The returns file could not be loaded. Check your connection, then open this page again.</div>
       <div v-else-if="!csvFile" class="state">No returns file found for today.</div>
-      <div v-else>
-        <h4>Preview: {{ csvFile.name }}</h4>
+      <div v-else class="section-body">
+        <h4>Preview: <span class="mono">{{ csvFile.name }}</span></h4>
         <p class="meta-item">Uploaded {{ formatTimestamp(csvFile.created) }}</p>
         <div class="table-container" tabindex="0" role="region" aria-label="Returns preview">
           <table class="csv-preview-table">
@@ -238,16 +238,16 @@ const downloadAllImages = async () => {
 </script>
 
 <style scoped>
-.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 20px; }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 12px; padding: 12px; }
 .image-display-card { overflow: hidden; }
 /* 'contain' shows the whole form, never a cropped one */
 .full-preview-img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: contain; background-color: var(--field); }
-.image-details { display: flex; justify-content: space-between; gap: 16px; padding: 16px; border-top: 1px solid var(--line); }
-.file-info { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.image-details { display: flex; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 12px; border-top: 1px solid var(--line); }
+.file-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-family: var(--mono); }
 .file-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
-.meta-item { font-size: 14px; color: var(--text-muted); }
-.remarks-text { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.image-actions { display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+.meta-item { font: 12px/18px var(--mono); color: var(--text-muted); }
+.remarks-text { margin-top: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.image-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
 
 /* Black on white on purpose: the report is read, checked and photographed */
 .table-container { margin-top: 12px; overflow-x: auto; }
