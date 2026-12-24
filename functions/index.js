@@ -156,11 +156,12 @@ exports.telegramWebhook = onRequest(
 // --- 4. Cleanup Function (v2 Syntax - Kept from previous steps) ---
 exports.cleanupDeletedNotes = onSchedule("every 24 hours", async (event) => {
   const now = admin.firestore.Timestamp.now();
-  const sevenDaysAgo = admin.firestore.Timestamp.fromMillis(now.toMillis() - 7 * 24 * 60 * 60 * 1000);
+  // Keep in step with the wording in src/components/RecycleBinModal.vue
+  const fourteenDaysAgo = admin.firestore.Timestamp.fromMillis(now.toMillis() - 14 * 24 * 60 * 60 * 1000);
 
   const oldDeletedNotesQuery = db.collection("notes")
       .where("isDeleted", "==", true)
-      .where("deletedAt", "<=", sevenDaysAgo);
+      .where("deletedAt", "<=", fourteenDaysAgo);
 
   const snapshot = await oldDeletedNotesQuery.get();
 
