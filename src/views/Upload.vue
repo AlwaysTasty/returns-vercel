@@ -1,132 +1,109 @@
 <template>
   <div>
-    <!-- Card 1: Image Staging Area -->
-    <div class="card" v-motion-fade-visible-once>
-      <h2>📤 Image Staging Area</h2>
+    <section class="section">
+      <h2>Image Staging Area</h2>
       <h4>Select images</h4>
-      <div class="actions-header">
-        <label for="imageInput" class="btn btn-primary">+ Add Images to Stage</label>
-        <button 
-          class="btn btn-secondary" 
-          @click="uploadImages" 
-          :disabled="!stagedFiles.length || isUploading"
-        >
+      <div class="actions">
+        <button class="btn" :class="stagedFiles.length ? 'btn-secondary' : 'btn-primary'" @click="imageInput.click()">+ Add Images to Stage</button>
+        <button class="btn" :class="stagedFiles.length ? 'btn-primary' : 'btn-secondary'" :disabled="!stagedFiles.length || isUploading" @click="uploadImages">
           {{ isUploading ? 'Uploading Images...' : `Upload All ${stagedFiles.length} Image(s)` }}
         </button>
       </div>
-      <input type="file" id="imageInput" accept="image/*" multiple @change="handleFileSelection" hidden />
+      <StatusMessage class="progress" :message="imageProgress.message" :type="imageProgress.type" />
+      <input id="imageInput" ref="imageInput" type="file" accept="image/*" multiple hidden @change="handleFileSelection" />
 
-      <div class="file-staging-area">
-        <div v-if="!stagedFiles.length" class="empty-state">
-          Your selected images will appear here.
-        </div>
-        <transition-group v-else name="grid" tag="div" class="file-grid">
-          <div v-for="item in stagedFiles" :key="item.id" class="file-card">
-            <div class="card-preview">
-              <img :src="item.previewUrl" :alt="item.file.name" />
-              <!-- NEW: Crop button overlay -->
-              <div class="preview-overlay">
-                <button @click="openCropper(item)" class="overlay-btn crop-btn" title="Crop Image">✂️</button>
-                <a :href="item.previewUrl" target="_blank" class="overlay-btn view-btn" title="View Full Image">🔍</a>
-              </div>
-              <button @click="removeFile(item.id)" class="remove-btn-corner" title="Remove file">×</button>
-            </div>
-            
-            <div class="card-body">
-              <div class="filename-container">
-                <div v-if="!item.isEditingName" class="filename-display">
-                  <span>{{ item.editableName }}</span><span class="file-ext">{{ item.extension }}</span>
-                  <button @click="startNameEdit(item)" class="edit-name-btn" title="Edit name">✏️</button>
-                </div>
-                <div v-else class="filename-edit">
-                  <input type="text" v-model="item.editableName" :ref="el => { if (el) item.inputRef = el }" @blur="saveName(item)" @keydown.enter.prevent="saveName(item)" @keydown.esc.prevent="cancelNameEdit(item)" />
-                  <span class="file-ext">{{ item.extension }}</span>
-                </div>
-              </div>
-              <div class="card-meta">
-                <button class="timestamp-btn" @click="openPicker(item)">
-                  🗓️ {{ formatTimestamp(item.uploadDate) }}
-                </button>
-                <textarea v-model="item.remarks" rows="2" placeholder="Optional remarks..."></textarea>
-              </div>
+      <div v-if="!stagedFiles.length" class="state staging-empty">Your selected images will appear here.</div>
+      <div v-else class="file-grid">
+        <article v-for="item in stagedFiles" :key="item.id" class="file-card panel">
+          <div class="card-preview">
+            <img :src="item.previewUrl" :alt="item.file.name" />
+            <button class="overlay-btn remove-btn-corner" title="Remove file" aria-label="Remove file" @click="removeFile(item.id)"><AppIcon name="close" /></button>
+            <div class="preview-tools">
+              <button class="overlay-btn crop-btn" title="Crop Image" @click="openCropper(item)"><AppIcon name="crop" /> Crop</button>
+              <a class="overlay-btn view-btn" :href="item.previewUrl" target="_blank" title="View Full Image"><AppIcon name="expand" /> View</a>
             </div>
           </div>
-        </transition-group>
+
+          <div class="card-body">
+            <div v-if="!item.isEditingName" class="filename-display">
+              <span class="name">{{ item.editableName }}</span><span class="muted">{{ item.extension }}</span>
+              <button class="btn btn-icon edit-name-btn" title="Edit name" aria-label="Edit name" @click="startNameEdit(item)"><AppIcon name="pencil" /></button>
+            </div>
+            <div v-else class="filename-edit">
+              <input
+                :ref="el => { if (el) item.inputRef = el }"
+                v-model="item.editableName"
+                type="text"
+                aria-label="Image name"
+                @blur="saveName(item)"
+                @keydown.enter.prevent="saveName(item)"
+                @keydown.esc.prevent="cancelNameEdit(item)"
+              />
+              <span class="muted">{{ item.extension }}</span>
+            </div>
+            <button class="btn btn-secondary timestamp-btn" title="Set Timestamp" @click="openPicker(item)">
+              <AppIcon name="calendar" /> {{ formatTimestamp(item.uploadDate) }}
+            </button>
+            <textarea v-model="item.remarks" rows="2" placeholder="Optional remarks..." aria-label="Remarks"></textarea>
+          </div>
+        </article>
       </div>
-    </div>
-    
-    <!-- Card 2: General File Uploader -->
-    <div class="card">
-      <h2>🗂️ Other File Uploader</h2>
-      <p>Upload other file types to 'Files'.</p>
-      
-      <div 
+    </section>
+
+    <section class="section">
+      <h2>Other File Uploader</h2>
+      <p class="muted">Upload other file types to 'Files'.</p>
+
+      <div
         class="drop-zone"
         :class="{ 'is-dragover': isDragOver }"
         @dragover.prevent="isDragOver = true"
         @dragleave.prevent="isDragOver = false"
         @drop.prevent="handleGeneralFileDrop"
       >
-        <div v-if="!generalFilesToUpload.length" class="drop-zone-prompt">
+        <template v-if="!generalFilesToUpload.length">
           <p>Drag & Drop Files Here</p>
           <span>or</span>
-          <label for="generalFileInput" class="btn btn-secondary">Browse Files</label>
-        </div>
-        <div v-else class="general-file-list-container">
-           <transition-group name="list" tag="ul" class="general-file-list">
-            <li v-for="{ id, file } in generalFilesToUpload" :key="id">
-              <span class="file-icon">📄</span>
-              <div class="general-file-info">
-                <span>{{ file.name }}</span>
-                <small>{{ formatFileSize(file.size) }}</small>
-              </div>
-              <button @click="removeGeneralFile(id)" class="remove-btn-simple" title="Remove file">×</button>
-            </li>
-          </transition-group>
-          <label for="generalFileInput" class="btn btn-secondary add-more-btn">Browse Files</label>
-        </div>
+        </template>
+        <ul v-else class="general-file-list">
+          <li v-for="{ id, file } in generalFilesToUpload" :key="id">
+            <span class="name">{{ file.name }}</span>
+            <span class="muted">{{ formatFileSize(file.size) }}</span>
+            <button class="btn btn-icon" title="Remove file" aria-label="Remove file" @click="removeGeneralFile(id)"><AppIcon name="close" /></button>
+          </li>
+        </ul>
+        <button class="btn btn-secondary browse-btn" @click="generalInput.click()">Browse Files</button>
       </div>
-      
-      <input type="file" id="generalFileInput" @change="handleGeneralFileSelection" multiple hidden />
-      
-      <div class="actions-footer">
-        <button class="btn btn-primary" @click="uploadGeneralFiles" :disabled="!generalFilesToUpload.length || isUploadingGeneralFiles">
+      <input id="generalFileInput" ref="generalInput" type="file" multiple hidden @change="handleGeneralFileSelection" />
+
+      <div class="actions actions-end">
+        <button class="btn btn-primary" :disabled="!generalFilesToUpload.length || isUploadingGeneralFiles" @click="uploadGeneralFiles">
           {{ isUploadingGeneralFiles ? 'Uploading...' : `Upload ${generalFilesToUpload.length} File(s)` }}
         </button>
       </div>
-    </div>
+      <StatusMessage class="progress" :message="fileProgress.message" :type="fileProgress.type" />
+    </section>
 
-    <div v-if="uploadLog.length" class="status-container">
+    <section v-if="uploadLog.length" class="section">
       <h4>Upload Log</h4>
-      <div class="status-log">
-        <p v-for="(log, index) in uploadLog" :key="index" :class="log.type">{{ log.message }}</p>
+      <div class="status-log panel">
+        <p v-for="(entry, index) in uploadLog" :key="index" :class="entry.type">{{ entry.message }}</p>
       </div>
-    </div>
+    </section>
 
-
-    <DateTimePicker
-    v-if="isPickerOpen"
-    :initial-date="editingFile.uploadDate"
-    @close="closePicker"
-    @update="handleDateUpdate"
-  />
-
-  <!-- NEW: Add the cropper modal instance -->
-  <ImageCropperModal
-    v-if="isCropperOpen"
-    :src="editingFileForCrop.previewUrl"
-    @close="closeCropper"
-    @crop="handleCrop"
-  />
+    <DateTimePicker v-if="isPickerOpen" :initial-date="editingFile.uploadDate" @close="closePicker" @update="handleDateUpdate" />
+    <ImageCropperModal v-if="isCropperOpen" :src="editingFileForCrop.previewUrl" @close="closeCropper" @crop="handleCrop" />
   </div>
 </template>
 
 <script setup>
-import { ref, nextTick, onUnmounted } from 'vue';
+import { ref, reactive, nextTick, onUnmounted } from 'vue';
 import { useAuth } from '../composables/useAuth';
 import { storage } from '../services/firebase';
 import { ref as storageRef, uploadBytes } from 'firebase/storage';
 import { cleanFileName, formatFileSize, formatTimestamp } from '../utils/formatters.js';
+import AppIcon from '../components/AppIcon.vue';
+import StatusMessage from '../components/StatusMessage.vue';
 import DateTimePicker from '../components/DateTimePicker.vue';
 import ImageCropperModal from '../components/ImageCropperModal.vue';
 
@@ -136,7 +113,12 @@ const uploaderEmail = () => user.value?.email || 'unknown';
 const uploadLog = ref([]);
 const log = (type, message) => uploadLog.value.push({ type, message });
 
+// The latest step, shown right beside the button that was pressed
+const imageProgress = reactive({ message: '', type: '' });
+const fileProgress = reactive({ message: '', type: '' });
+
 // --- Image staging ---
+const imageInput = ref(null);
 const stagedFiles = ref([]);
 const isUploading = ref(false);
 
@@ -236,11 +218,13 @@ const compressImage = async (file, targetSizeKB = 150, maxWidth = 1920) => {
 const uploadImages = async () => {
   isUploading.value = true;
   uploadLog.value = [];
-  log('info', '🚀 Starting image uploads...');
+  log('info', 'Starting image uploads...');
   let failed = 0;
 
   // Work from a copy, because each image leaves the page once it is uploaded.
-  for (const item of [...stagedFiles.value]) {
+  const items = [...stagedFiles.value];
+  for (const [index, item] of items.entries()) {
+    Object.assign(imageProgress, { message: `Uploading image ${index + 1} of ${items.length}...`, type: 'info' });
     const finalName = `${cleanFileName(item.editableName) || item.originalName}${item.extension}`;
     const metadata = {
       customMetadata: {
@@ -253,21 +237,23 @@ const uploadImages = async () => {
     try {
       const compressedBlob = await compressImage(item.file);
       await uploadBytes(storageRef(storage, `images/${item.uploadDate.getTime()}_${finalName}`), compressedBlob, metadata);
-      log('success', `✅ Uploaded ${finalName}`);
+      log('success', `Uploaded ${finalName}`);
       removeFile(item.id);
     } catch (error) {
       console.error('Upload failed for', finalName, error);
-      log('error', `❌ Failed ${finalName}`);
+      log('error', `Failed ${finalName}`);
       failed++;
     }
   }
 
   isUploading.value = false;
-  if (failed) log('error', `${failed} image(s) did not upload. They are still on this page, so you can try again.`);
-  else log('info', '🏁 All image uploads finished.');
+  if (failed) Object.assign(imageProgress, { message: `${failed} image(s) did not upload. They are still on this page, so you can try again.`, type: 'error' });
+  else Object.assign(imageProgress, { message: 'All image uploads finished.', type: 'success' });
+  log(failed ? 'error' : 'info', imageProgress.message);
 };
 
 // --- Other files ---
+const generalInput = ref(null);
 const generalFilesToUpload = ref([]);
 const isUploadingGeneralFiles = ref(false);
 const isDragOver = ref(false);
@@ -281,101 +267,67 @@ const removeGeneralFile = (id) => { generalFilesToUpload.value = generalFilesToU
 
 const uploadGeneralFiles = async () => {
   isUploadingGeneralFiles.value = true;
-  log('info', '🚀 Starting general file uploads...');
+  log('info', 'Starting general file uploads...');
   const metadata = { customMetadata: { uploaderEmail: uploaderEmail() } };
   let failed = 0;
 
-  for (const { id, file } of [...generalFilesToUpload.value]) {
+  const items = [...generalFilesToUpload.value];
+  for (const [index, { id, file }] of items.entries()) {
+    Object.assign(fileProgress, { message: `Uploading file ${index + 1} of ${items.length}...`, type: 'info' });
     log('info', `Uploading ${file.name}...`);
     try {
       await uploadBytes(storageRef(storage, `files/${Date.now()}_${file.name}`), file, metadata);
-      log('success', `✅ Uploaded ${file.name}`);
+      log('success', `Uploaded ${file.name}`);
       removeGeneralFile(id);
     } catch (error) {
       console.error('General upload failed for', file.name, error);
-      log('error', `❌ Failed ${file.name}`);
+      log('error', `Failed ${file.name}`);
       failed++;
     }
   }
 
   isUploadingGeneralFiles.value = false;
-  if (failed) log('error', `${failed} file(s) did not upload. They are still on this page, so you can try again.`);
-  else log('info', '🏁 All general file uploads finished.');
+  if (failed) Object.assign(fileProgress, { message: `${failed} file(s) did not upload. They are still on this page, so you can try again.`, type: 'error' });
+  else Object.assign(fileProgress, { message: 'All general file uploads finished.', type: 'success' });
+  log(failed ? 'error' : 'info', fileProgress.message);
 };
 </script>
 
 <style scoped>
-/* Main Layout & Header */
-h2 { margin-bottom: 0.5rem; }
-p { margin-top: 0; color: var(--text-secondary); }
-/* /src/views/Upload.vue */
-.actions-header {
-  display: flex;
-  /* NEW: Use a gap for spacing instead of justify-content: space-between */
-  gap: 1rem;
-  align-items: center; /* This vertically aligns the items */
-  padding: 1rem;
-  background-color: var(--background-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  margin-top: 1.5rem;
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.actions-end { justify-content: flex-end; }
+.progress { margin-top: 16px; }
+
+.staging-empty, .file-grid { margin-top: 24px; }
+.staging-empty { padding: 96px 16px; }
+.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
+.file-card { overflow: hidden; }
+
+.card-preview { position: relative; aspect-ratio: 16 / 10; background-color: var(--field); }
+.card-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.overlay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; background-color: rgba(20, 20, 21, 0.85); border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.preview-tools { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; }
+.remove-btn-corner { position: absolute; top: 8px; right: 8px; width: 44px; padding: 0; }
+@media (hover: hover) {
+  .overlay-btn:hover { background-color: var(--raised-hover); }
+  .remove-btn-corner:hover { background-color: var(--danger); }
 }
-.file-staging-area { margin-top: 1.5rem; min-height: 40vh; }
-.empty-state { display: flex; justify-content: center; align-items: center; height: 100%; min-height: 30vh; color: var(--text-secondary); border: 2px dashed var(--border-color); border-radius: 8px; }
-.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; }
-.card { margin-bottom: 2rem; }
 
-/* File Card */
-.file-card { background-color: var(--background-secondary); border: 1px solid var(--border-color); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
-.card-preview { position: relative; width: 100%; aspect-ratio: 16 / 10; background-color: var(--background-primary); }
-.card-preview img { width: 100%; height: 100%; object-fit: cover; }
-.remove-btn-corner { position: absolute; top: 8px; right: 8px; z-index: 10; width: 30px; height: 30px; border-radius: 50%; background: rgba(0,0,0,0.6); border: none; color: white; font-size: 1.2rem; line-height: 1; cursor: pointer; display: grid; place-content: center; transition: background-color 0.2s, transform 0.2s; }
-.remove-btn-corner:hover { background: var(--error-color); transform: scale(1.1); }
-.card-body { padding: 1rem; display: flex; flex-direction: column; gap: 1rem; }
+.card-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.filename-display, .filename-edit { display: flex; align-items: center; min-height: 44px; }
+.filename-edit { gap: 8px; }
+.edit-name-btn { flex-shrink: 0; margin: 0 -12px 0 auto; }
+.timestamp-btn { justify-content: flex-start; padding: 0 12px; font-weight: 400; }
 
-/* NEW Preview Overlay Styles */
-.preview-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.4); opacity: 0; transition: opacity 0.3s ease; display: flex; justify-content: center; align-items: center; gap: 1rem; }
-.file-card:hover .preview-overlay { opacity: 1; }
-.overlay-btn { width: 44px; height: 44px; border-radius: 50%; border: none; background: rgba(30,30,30,0.8); color: white; font-size: 1.2rem; cursor: pointer; display: grid; place-content: center; transition: transform 0.2s, background-color 0.2s; }
-.overlay-btn:hover { transform: scale(1.1); background: var(--accent-primary); }
+.drop-zone { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; padding: 32px 16px; color: var(--text-muted); border: 1px dashed var(--field-line); border-radius: var(--radius-panel); }
+.drop-zone.is-dragover { border-color: var(--accent); background-color: var(--panel); }
+.general-file-list { align-self: stretch; max-height: 300px; margin: -16px 0 0; padding: 0; overflow-y: auto; list-style: none; color: var(--text); }
+.general-file-list li { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.general-file-list .muted { margin-left: auto; white-space: nowrap; font-size: 14px; }
 
-/* Filename Editing Styles */
-.filename-container { display: flex; align-items: center; gap: 0.25rem; }
-.filename-display, .filename-edit { display: flex; align-items: center; width: 100%; }
-.filename-display span:first-child { font-weight: 500; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.file-ext { color: var(--text-secondary); margin-left: 0.25rem; flex-shrink: 0; }
-.edit-name-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); margin-left: auto; padding: 0.25rem; border-radius: 4px; }
-.edit-name-btn:hover { background-color: var(--border-color); }
-.filename-edit input { width: 100%; background-color: var(--background-primary); border: 1px solid var(--accent-primary); border-radius: 4px; color: var(--text-primary); padding: 0.25rem 0.5rem; outline: none; }
-
-/* Meta & Status Log */
-.card-meta { display: flex; flex-direction: column; gap: 0.75rem; }
-.timestamp-btn { background-color: #4a4a52; border: 1px solid var(--border-color); color: var(--text-primary); padding: 0.6rem 1rem; border-radius: 6px; cursor: pointer; text-align: left; font-family: inherit; font-size: 0.95rem; transition: background-color 0.2s, border-color 0.2s; }
-.timestamp-btn:hover { background-color: #5a5a64; border-color: #6a6a72; }
-textarea { background-color: var(--background-primary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-primary); font-family: inherit; padding: 0.5rem 0.75rem; resize: vertical; min-height: 50px; }
-textarea:focus { outline: none; border-color: var(--accent-primary); }
-.status-container { margin-top: 2rem; }
-h4 { border-bottom: 1px solid var(--border-color); padding-bottom: 0.5rem; margin-bottom: 1rem; }
-.status-log { background-color: var(--background-secondary); border-radius: 8px; padding: 0.5rem 1.5rem; max-height: 200px; overflow-y: auto; font-family: 'Courier New', Courier, monospace; font-size: 0.9rem; }
-.grid-enter-active, .grid-leave-active { transition: all 0.4s ease; }
-.grid-enter-from, .grid-leave-to { opacity: 0; transform: scale(0.9); }
-.list-enter-active, .list-leave-active { transition: all 0.3s ease; }
-.list-enter-from, .list-leave-to { opacity: 0; transform: translateX(20px); }
-
-/* General Uploader Styles */
-.drop-zone { margin-top: 1.5rem; border: 2px dashed var(--border-color); border-radius: 12px; padding: 2rem; transition: border-color 0.2s, background-color 0.2s; background-color: var(--background-secondary); }
-.drop-zone.is-dragover { border-color: var(--accent-primary); background-color: #313138; }
-.drop-zone-prompt { display: flex; flex-direction: column; align-items: center; gap: 1rem; text-align: center; color: var(--text-secondary); }
-.general-file-list-container { max-height: 300px; overflow-y: auto; }
-.add-more-btn { margin-top: 1rem; }
-.general-file-list { list-style: none; padding: 0; margin: 0; }
-.general-file-list li { display: flex; align-items: center; gap: 1rem; padding: 0.75rem; border-radius: 6px; background-color: #313138; }
-.general-file-list li:not(:last-child) { margin-bottom: 0.5rem; }
-.file-icon { font-size: 1.5rem; }
-.general-file-info { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
-.general-file-info span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.general-file-info small { color: var(--text-secondary); }
-.remove-btn-simple { background: none; border: none; color: var(--text-secondary); font-size: 1.2rem; cursor: pointer; padding: 0 0.5rem; border-radius: 4px; }
-.remove-btn-simple:hover { background-color: var(--error-color); color: white; }
-.actions-footer { display: flex; justify-content: flex-end; margin-top: 1.5rem; }
+.status-log { max-height: 200px; margin-top: 8px; padding: 12px 16px; overflow-y: auto; font-size: 14px; }
+.status-log .info { color: var(--text-muted); }
+.status-log .success { color: var(--success-text); }
+.status-log .error { color: var(--danger-text); }
 </style>

@@ -1,149 +1,138 @@
-/* Using CSS variables for easy theme management */
-:root, [data-theme="dark"] {
-  --background-primary: #000000;
-  --background-secondary: #111111;
-  --background-card: #18181b;
-  --text-primary: #e5e7eb;
-  --text-secondary: #9ca3af;
-  --accent-primary: #6366f1;
-  --accent-primary-hover: #4f46e5;
-  --border-color: #2d2d2d;
-  --error-color: #f43f5e;
-  --accent-primary-glow: rgba(99, 102, 241, 0.3);
+/* One set of colours, sizes and controls for the whole site.
+   Yellow marks the terminal badges, the current tab and the main action on a
+   page. Red is only for deleting. Everything else stays neutral. */
+:root {
+  color-scheme: dark;
+
+  --bg: #141415;
+  --panel: #19191b;
+  --field: #101011;
+  --raised: #232325;
+  --raised-hover: #2d2d30;
+
+  --text: #ededed;
+  --text-muted: #a1a1a6;
+
+  --line: #2b2b2e;
+  --field-line: #6c6c73;
+
+  --accent: #f2c230;
+  --accent-hover: #ffd34d;
+  --on-accent: #17150c;
+
+  --danger: #b5363a;
+  --danger-hover: #c94448;
+  --danger-text: #f2777a;
+  --success-text: #7ccf9a;
+
+  --control-height: 44px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-[data-theme="light"] {
-  --background-primary: #f9fafb;
-  --background-secondary: #f3f4f6;
-  --background-card: #ffffff;
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --accent-primary: #4f46e5;
-  --accent-primary-hover: #4338ca;
-  --border-color: #e5e7eb;
-  --error-color: #ef4444;
-  --accent-primary-glow: rgba(79, 70, 229, 0.2);
-}
+*, *::before, *::after { box-sizing: border-box; }
+
+/* Keeps pages from shifting sideways when one is long enough to scroll */
+html { scrollbar-gutter: stable; }
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen,
-    Ubuntu, Cantarell, "Open Sans", "Helvetica Neue", sans-serif;
-  background-color: var(--background-primary);
-  color: var(--text-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  background-color: var(--bg);
+  color: var(--text);
 }
 
-#app {
-  min-height: 100vh;
-}
+h1, h2, h3, h4, p { margin: 0; }
+h2 { font-size: 22px; font-weight: 600; line-height: 1.25; }
+h3 { font-size: 16px; font-weight: 600; }
+h4 { font-size: 14px; font-weight: 500; color: var(--text-muted); }
 
-.app-wrapper {
-  max-width: 1200px;
-  margin: auto;
-  padding: 2rem;
-}
+a { color: inherit; }
 
-/* --- Card styles no longer have animation --- */
-.card {
-  background-color: var(--background-card);
-  border-radius: 12px;
-  padding: 2rem;
-  margin-bottom: 1.5rem;
-  border: 1px solid var(--border-color);
-  /* The fadeIn keyframes animation and call are removed */
-}
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* The @keyframes fadeIn rule is completely removed */
+.app-wrapper { max-width: 1200px; margin: 0 auto; padding: 16px 24px 64px; }
 
-/* --- Input styles lose their transition for a snappier feel --- */
-/* (Or you can keep it if you prefer) */
-input[type="email"],
-input[type="password"],
-input[type="text"],
-textarea,
-select {
-  padding: 0.8rem 1rem;
+/* --- Page sections --- */
+.section + .section { margin-top: 48px; }
+.section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: var(--control-height); margin-bottom: 20px; }
+/* Titles sit at the same height on every page, with or without buttons beside them */
+.section > h2 { line-height: var(--control-height); }
+.section-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.panel { background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); }
+.muted { color: var(--text-muted); }
+
+/* Loading, empty and failed states */
+.state { padding: 48px 16px; text-align: center; color: var(--text-muted); border: 1px dashed var(--line); border-radius: var(--radius-panel); }
+
+/* --- Fields --- */
+.field-label { font-size: 14px; color: var(--text-muted); }
+
+input:not([type="file"]), textarea, select {
   width: 100%;
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  background-color: var(--background-secondary);
-  color: var(--text-primary);
-  font-size: 1rem;
-  box-sizing: border-box;
-  /* transition: border-color 0.2s, box-shadow 0.2s; - REMOVED or kept for preference */
+  min-height: var(--control-height);
+  padding: 0 12px;
+  font: inherit;
+  color: var(--text);
+  background-color: var(--field);
+  border: 1px solid var(--field-line);
+  border-radius: var(--radius-control);
 }
+textarea { padding: 10px 12px; resize: vertical; }
+input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+::placeholder { color: #85858b; opacity: 1; }
 
-input[type="email"]:focus,
-input[type="password"]:focus,
-input[type="text"]:focus,
-textarea:focus,
-select:focus {
-  outline: none;
-  border-color: var(--accent-primary);
-  box-shadow: 0 0 0 3px var(--accent-primary-glow);
-}
-
-/* --- Button styles are simplified, as motion will handle hover/tap states --- */
+/* --- Buttons --- */
 .btn {
-  padding: 0.8rem 1.5rem;
-  border: none;
-  border-radius: 8px;
-  color: white;
-  cursor: pointer;
-  font-weight: 600;
-  font-size: 1rem;
-  display: inline-block;
-  text-align: center;
-  /* The `transition` property is REMOVED */
-}
-
-label.btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
+  min-height: var(--control-height);
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  background-color: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 0.14s var(--ease), color 0.14s var(--ease);
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.btn-primary { background-color: var(--accent); color: var(--on-accent); }
+.btn-secondary { background-color: var(--raised); border-color: #3a3a3e; }
+.btn-danger { background-color: var(--danger); color: #fff; }
+.btn-quiet { color: var(--text-muted); font-weight: 500; }
+
+.btn-small { padding: 0 14px; font-size: 14px; }
+.btn-icon { width: var(--control-height); padding: 0; color: var(--text-muted); }
+
+@media (hover: hover) {
+  .btn-primary:not(:disabled):hover { background-color: var(--accent-hover); }
+  .btn-secondary:not(:disabled):hover { background-color: var(--raised-hover); }
+  .btn-danger:not(:disabled):hover { background-color: var(--danger-hover); }
+  .btn-quiet:not(:disabled):hover, .btn-icon:not(:disabled):hover { background-color: var(--raised); color: var(--text); }
+  .btn-icon.is-delete:not(:disabled):hover { color: var(--danger-text); }
 }
 
-.btn:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+/* Terminal names, drawn like the signs in the building */
+.terminal-badge { display: inline-block; padding: 2px 8px; font-weight: 700; color: var(--on-accent); background-color: var(--accent); border-radius: 4px; }
 
-.btn-primary {
-  background-color: var(--accent-primary);
-  color: white; /* Explicitly set color for primary */
-}
-.btn-primary:not(:disabled):hover {
-  background-color: var(--accent-primary-hover);
-}
-
-.btn-secondary {
-  background-color: #4a4a52;
-  color: white; /* Explicitly set color for secondary */
-}
-.btn-secondary:hover {
-  background-color: #5a5a64;
-}
-
-/* NEW: Add a danger variant for delete buttons */
-.btn-danger {
-  background-color: var(--error-color);
-  color: white;
-}
-.btn-danger:hover {
-  background-color: #be123c; /* A darker red */
-}
-
-
-/* Media Queries remain the same */
+/* --- Phones --- */
 @media (max-width: 768px) {
-  .app-wrapper {
-    padding: 1rem;
-  }
-  .header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1rem;
-  }
+  .app-wrapper { padding: 8px 16px 48px; }
+  .section + .section { margin-top: 40px; }
+  /* Below 16px, iPhones zoom the whole page when a field is tapped. */
+  input:not([type="file"]), textarea, select { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

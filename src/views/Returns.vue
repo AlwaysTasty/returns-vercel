@@ -1,76 +1,68 @@
 <template>
-  <div class="card">
-    <h2>📊 Returns Calculator</h2>
+  <div>
+    <section class="section">
+      <div class="section-header">
+        <h2>Returns Calculator</h2>
+        <button class="btn btn-secondary" @click="resetForm">Reset Data</button>
+      </div>
 
-    <!-- NEW: Reset button is part of the caching feature -->
-    <div class="actions-header">
-       <button class="btn btn-secondary" @click="resetForm">Reset Data</button>
-    </div>
+      <div class="terminals-grid panel">
+        <div v-for="(terminal, index) in terminals" :key="index" class="terminal-card">
+          <div class="terminal-selector-group">
+            <label class="field-label" :for="`terminal-select-${index}`">Terminal</label>
+            <select :id="`terminal-select-${index}`" v-model="terminal.selectedTerminal">
+              <option v-for="option in terminalOptions" :key="option" :value="option">{{ option }}</option>
+            </select>
+          </div>
 
-    <!-- Terminals Grid -->
-    <div class="terminals-grid" v-motion-fade-visible-once>
-      <div v-for="(terminal, index) in terminals" :key="index" class="terminal-card">
-        <div class="terminal-selector-group">
-          <label :for="'terminal-select-' + index">Terminal</label>
-          <select :id="'terminal-select-' + index" v-model="terminal.selectedTerminal">
-            <option v-for="option in terminalOptions" :key="option" :value="option">
-              {{ option }}
-            </option>
-          </select>
-        </div>
-        
-        <div class="input-grid">
-          <div class="input-group"><label>BCA 1</label><input type="number" v-model.number="terminal.bca1" min="0" placeholder="0"></div>
-          <div class="input-group"><label>BCA 2</label><input type="number" v-model.number="terminal.bca2" min="0" placeholder="0"></div>
-          <div class="input-group"><label>BCA 3</label><input type="number" v-model.number="terminal.bca3" min="0" placeholder="0"></div>
-          <div class="input-group"><label>RGC Bags</label><input type="number" v-model.number="terminal.rgcBags" min="0" placeholder="0"></div>
-          <div class="input-group"><label>People</label><input type="number" v-model.number="terminal.people" min="0" placeholder="0"></div>
-          <div class="input-group">
-            <label>RGC Flights</label>
-            <div class="stepper">
-              <button @click="terminal.rgcFlights = Math.max(0, terminal.rgcFlights - 1)">-</button>
-              <input type="number" v-model.number="terminal.rgcFlights" min="0" readonly>
-              <button @click="terminal.rgcFlights++">+</button>
+          <div class="input-grid">
+            <div v-for="field in numberFields" :key="field.key" class="input-group">
+              <label class="field-label" :for="`${field.key}-${index}`">{{ field.label }}</label>
+              <input :id="`${field.key}-${index}`" v-model.number="terminal[field.key]" type="number" inputmode="numeric" min="0" placeholder="0">
+            </div>
+            <div class="input-group">
+              <label class="field-label" :for="`rgcFlights-${index}`">RGC Flights</label>
+              <div class="stepper">
+                <button aria-label="One less RGC flight" @click="terminal.rgcFlights = Math.max(0, terminal.rgcFlights - 1)">−</button>
+                <input :id="`rgcFlights-${index}`" v-model.number="terminal.rgcFlights" type="number" min="0" readonly>
+                <button aria-label="One more RGC flight" @click="terminal.rgcFlights++">+</button>
+              </div>
+            </div>
+            <div class="input-group full-width">
+              <label class="field-label" :for="`muslimCountries-${index}`">Muslim Countries</label>
+              <textarea :id="`muslimCountries-${index}`" v-model="terminal.muslimCountries" rows="1"></textarea>
             </div>
           </div>
         </div>
-
-        <div class="input-group full-width">
-          <label>Muslim Countries</label>
-          <textarea v-model="terminal.muslimCountries" rows="1"></textarea>
-        </div>
       </div>
-    </div>
+    </section>
 
-    <!-- Summary & Actions -->
-    <div class="summary-card">
+    <section class="section">
       <h3>Overall Summary</h3>
-      <div class="summary-grid">
-        <p><strong>Total Flights:</strong> <span class="summary-value">{{ globalTotals.totalFlights }}</span></p>
-        <p><strong>Total Bags:</strong> <span class="summary-value">{{ globalTotals.allTotalBags }}</span></p>
-        <p><strong>Total People:</strong> <span class="summary-value">{{ globalTotals.allPeople }}</span></p>
-      </div>
-      
-      <div class="per-terminal-summary">
-        <h4>Terminal Breakdown</h4>
-        <ul>
-          <li v-for="(terminal, index) in terminals" :key="index">
-            <span class="terminal-name-tag">{{ terminal.selectedTerminal }}</span>
-            <span class="terminal-stat"><strong>Flights:</strong> {{ terminalTotals[index].totalFlights }}</span>
-            <span class="terminal-stat"><strong>People:</strong> {{ terminal.people || 0 }}</span>
-            <span class="terminal-stat"><strong>Total Bags:</strong> {{ terminalTotals[index].totalBags }}</span>
-          </li>
-        </ul>
-      </div>
+      <dl class="summary-grid">
+        <div><dt>Total Flights</dt><dd>{{ globalTotals.totalFlights }}</dd></div>
+        <div><dt>Total Bags</dt><dd>{{ globalTotals.allTotalBags }}</dd></div>
+        <div><dt>Total People</dt><dd>{{ globalTotals.allPeople }}</dd></div>
+      </dl>
+
+      <h4>Terminal Breakdown</h4>
+      <ul class="breakdown">
+        <li v-for="(terminal, index) in terminals" :key="index">
+          <span><span class="terminal-badge">{{ terminal.selectedTerminal }}</span></span>
+          <span><span class="muted">Flights:</span> {{ terminalTotals[index].totalFlights }}</span>
+          <span><span class="muted">People:</span> {{ terminal.people || 0 }}</span>
+          <span><span class="muted">Total Bags:</span> {{ terminalTotals[index].totalBags }}</span>
+        </li>
+      </ul>
 
       <div class="actions">
-        <button class="btn btn-secondary" @click="copySummary">📋 Copy Summary</button>
-        <button class="btn btn-primary" @click="uploadReturns" :disabled="isUploading">
-          {{ isUploading ? 'Uploading...' : '☁️ Upload Returns' }}
+        <button class="btn btn-secondary" @click="copySummary">Copy Summary</button>
+        <button class="btn btn-primary" :disabled="isUploading" @click="uploadReturns">
+          {{ isUploading ? 'Uploading...' : 'Upload Returns' }}
         </button>
       </div>
-      <p v-if="uploadStatus" class="upload-status" :class="statusType">{{ uploadStatus }}</p>
-    </div>
+      <StatusMessage class="upload-status" :message="uploadStatus" :type="statusType" />
+    </section>
   </div>
 </template>
 
@@ -83,16 +75,23 @@ import {
   TERMINAL_OPTIONS as terminalOptions, buildNotificationBody, buildReportCsv, buildSummaryText,
   createDefaultTerminals, getGlobalTotals, getReportPath, getTerminalTotals,
 } from '../utils/returns.js';
+import StatusMessage from '../components/StatusMessage.vue';
 
-// NEW: Define the key for localStorage
 const localStorageKey = 'returnsCalculatorData';
 
 // --- State and Initial Setup ---
+const numberFields = [
+  { key: 'bca1', label: 'BCA 1' },
+  { key: 'bca2', label: 'BCA 2' },
+  { key: 'bca3', label: 'BCA 3' },
+  { key: 'rgcBags', label: 'RGC Bags' },
+  { key: 'people', label: 'People' },
+];
 const terminals = ref(createDefaultTerminals());
 const isUploading = ref(false);
 const { statusMessage: uploadStatus, statusType, setStatus: setUploadStatus } = useStatus();
 
-// --- NEW: Caching Logic ---
+// --- What was typed stays in this browser until Reset Data ---
 onMounted(() => {
   const savedData = localStorage.getItem(localStorageKey);
   if (savedData) {
@@ -159,13 +158,13 @@ const uploadReturns = async () => {
   if (!csvContent && !confirm('Nothing has been entered. This will save an empty report and replace any report already uploaded for the day. Upload anyway?')) return;
 
   isUploading.value = true;
-  setUploadStatus('🔄 Uploading...', 'info', 0);
+  setUploadStatus('Uploading...', 'info', 0);
   try {
     await uploadString(storageRef(storage, getReportPath()), csvContent, 'raw', { contentType: 'text/csv' });
-    setUploadStatus(`✅ Successfully uploaded!`, 'success');
+    setUploadStatus('Successfully uploaded!', 'success');
   } catch (error) {
     console.error("Upload failed:", error);
-    setUploadStatus(`❌ Upload failed.`, 'error');
+    setUploadStatus('Upload failed.', 'error');
   } finally {
     isUploading.value = false;
   }
@@ -182,58 +181,66 @@ const resetForm = () => {
 const copySummary = () => {
   navigator.clipboard.writeText(buildSummaryText(terminals.value))
     .then(() => {
-      setUploadStatus('✅ Summary copied!', 'success');
-      // NEW: Send a browser notification on successful copy
+      setUploadStatus('Summary copied!', 'success');
       sendBrowserNotification();
     })
     .catch(() => {
-      setUploadStatus('❌ Copy failed.', 'error');
+      setUploadStatus('Copy failed.', 'error');
     });
 };
 </script>
 
 <style scoped>
-/* NEW: Actions header style for the reset button */
-.actions-header {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 1.5rem;
-}
-.actions-header .btn-secondary {
-  background-color: #4a4a52;
-}
+.terminals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.terminal-card { padding: 20px 24px 24px; }
+.terminal-card + .terminal-card { border-left: 1px solid var(--line); }
 
-/* (All other styles are unchanged and valid) */
-.terminals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(350px, 1fr)); gap: 1.5rem; }
-.terminal-card { background-color: var(--background-secondary); padding: 1.5rem; border-radius: 12px; border: 1px solid var(--border-color); display: flex; flex-direction: column; }
-.input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
-.input-group { display: flex; flex-direction: column; }
-.input-group.full-width { grid-column: 1 / -1; margin-top: 1.25rem; }
-.input-group label { margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-secondary); }
-.input-group input[type="number"], .input-group textarea, select { background-color: var(--background-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-family: inherit; font-size: 1rem; padding: 0.75rem 1rem; width: 100%; box-sizing: border-box; transition: border-color 0.2s, box-shadow 0.2s; }
-.input-group input[type="number"]:focus, .input-group textarea:focus, select:focus { outline: none; border-color: var(--accent-primary); box-shadow: 0 0 0 3px rgba(0, 120, 212, 0.2); }
-input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-input[type=number] { -moz-appearance: textfield; }
-.terminal-selector-group { margin-bottom: 1.5rem; }
-select { appearance: none; -webkit-appearance: none; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23ffffff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M2 5l6 6 6-6'/%3e%3c/svg%3e"); background-repeat: no-repeat; background-position: right 1rem center; background-size: 1em; padding-right: 2.5rem; }
-.stepper { display: flex; height: calc(1rem * 0.75 * 2 + 1rem + 2px); }
-.stepper input { flex-grow: 1; width: auto; text-align: center; border-radius: 0; border-left: none; border-right: none; padding: 0 0.5rem; }
-.stepper button { width: 42px; background-color: #4a4a52; border: 1px solid var(--border-color); color: var(--text-primary); font-size: 1.2rem; font-weight: 500; cursor: pointer; flex-shrink: 0; display: grid; place-content: center; transition: background-color 0.2s ease; }
-.stepper button:hover { background-color: #5a5a64; }
-.stepper button:first-child { border-radius: 8px 0 0 8px; }
-.stepper button:last-child { border-radius: 0 8px 8px 0; }
-.summary-card { margin-top: 2rem; padding: 2rem; background-color: var(--background-secondary); border-radius: 12px; }
-.summary-grid { display: flex; gap: 2rem; flex-wrap: wrap; }
-.summary-value { font-size: 1.5rem; font-weight: 600; color: var(--accent-primary); }
-.per-terminal-summary { margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem; }
-.per-terminal-summary h4 { margin-top: 0; margin-bottom: 1rem; color: var(--text-secondary); }
-.per-terminal-summary ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.75rem; }
-.per-terminal-summary li { display: flex; align-items: center; gap: 1.5rem; background-color: #313138; padding: 0.75rem 1rem; border-radius: 8px; flex-wrap: wrap; }
-.terminal-name-tag { background-color: var(--accent-primary); color: white; padding: 0.25rem 0.75rem; border-radius: 6px; font-weight: 600; font-size: 0.9rem; }
-.terminal-stat { font-size: 0.95rem; }
-.actions { display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem; }
-.upload-status { margin-top: 1rem; margin-bottom: 0; font-weight: 500; padding: 0.5rem 1rem; border-radius: 6px; }
-.upload-status.success { background-color: rgba(74, 222, 128, 0.2); color: #4ade80; }
-.upload-status.error { background-color: rgba(255, 107, 107, 0.2); color: var(--error-color); }
-.upload-status.info { background-color: rgba(0, 120, 212, 0.2); color: #3b82f6; }
+/* The terminal is chosen on its own yellow sign */
+.terminal-selector-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.terminal-selector-group select {
+  width: 88px; padding: 0 32px 0 14px; font-size: 20px; font-weight: 700; color: var(--on-accent); cursor: pointer;
+  background: var(--accent) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2317150c' stroke-width='2' d='M3 6l5 5 5-5'/%3e%3c/svg%3e") no-repeat right 12px center / 14px;
+  border: 0; border-radius: 4px; appearance: none;
+}
+.terminal-selector-group select:focus { outline: 2px solid var(--text); outline-offset: 2px; }
+.terminal-selector-group option { background-color: var(--raised); color: var(--text); }
+
+.input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.input-group { display: flex; flex-direction: column; gap: 6px; }
+.input-group.full-width { grid-column: 1 / -1; }
+.input-group input { font-size: 18px; }
+
+input[type="number"] { appearance: textfield; }
+input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; margin: 0; }
+
+.stepper { display: flex; }
+.stepper input { min-width: 0; padding: 0; text-align: center; border-radius: 0; border-inline: 0; }
+.stepper button { flex: 0 0 44px; font: inherit; font-size: 20px; color: var(--text); background-color: var(--raised); border: 1px solid var(--field-line); cursor: pointer; touch-action: manipulation; }
+.stepper button:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.stepper button:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+@media (hover: hover) { .stepper button:hover { background-color: var(--raised-hover); } }
+
+.summary-grid { display: flex; gap: 48px; margin: 12px 0 24px; }
+.summary-grid div { display: flex; flex-direction: column-reverse; }
+.summary-grid dt { font-size: 14px; color: var(--text-muted); }
+.summary-grid dd { margin: 0; font-size: 40px; font-weight: 600; line-height: 1.15; }
+
+.breakdown { list-style: none; margin: 4px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
+.breakdown li { display: grid; grid-template-columns: 64px repeat(3, 140px); align-items: center; padding: 12px 0; }
+.breakdown li + li { border-top: 1px solid var(--line); }
+
+.actions { display: flex; gap: 12px; margin-top: 20px; }
+.upload-status { margin-top: 16px; }
+
+@media (max-width: 900px) {
+  .terminals-grid { grid-template-columns: minmax(0, 1fr); }
+  .terminal-card { padding: 16px; }
+  .terminal-card + .terminal-card { border-left: 0; border-top: 1px solid var(--line); }
+}
+@media (max-width: 560px) {
+  .summary-grid { justify-content: space-between; gap: 12px; }
+  .summary-grid dd { font-size: 32px; }
+  .breakdown li { grid-template-columns: 48px 1fr 1fr 1.3fr; font-size: 14px; }
+  .actions .btn { flex: 1; padding: 0 12px; }
+}
 </style>

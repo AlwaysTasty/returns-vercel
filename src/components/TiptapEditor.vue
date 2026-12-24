@@ -1,7 +1,5 @@
 <template>
-  <div class="tiptap-wrapper">
-    <editor-content :editor="editor" />
-  </div>
+  <EditorContent :editor="editor" />
 </template>
 
 <script setup>
@@ -45,31 +43,13 @@ watch(() => props.modelValue, (newValue) => {
 </script>
 
 <style>
-/* These styles need to be GLOBAL to properly style Tiptap's injected HTML.
-   Place them in /src/assets/main.css or use <style> without "scoped" here. */
-.tiptap-wrapper {
-  background-color: var(--background-primary);
-  color: var(--text-primary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  padding: 1rem;
-}
-
-.ProseMirror:focus {
-  outline: none;
-}
-
-.prose-mirror-editor {
-  min-height: 200px;
-}
-.prose-mirror-editor p {
-  margin: 0;
-}
-.prose-mirror-editor p.is-editor-empty:first-child::before {
-  content: attr(data-placeholder);
-  float: left;
-  color: var(--text-secondary);
-  pointer-events: none;
-  height: 0;
-}
+/* Not scoped, because Tiptap creates the elements inside the editor. */
+.prose-mirror-editor { min-height: 200px; padding: 16px; overflow-wrap: anywhere; }
+.prose-mirror-editor:focus { outline: none; }
+.prose-mirror-editor > * + * { margin-top: 8px; }
+.prose-mirror-editor h1, .prose-mirror-editor h2 { font-size: 18px; }
+.prose-mirror-editor ul, .prose-mirror-editor ol { margin-bottom: 0; padding-left: 24px; }
+.prose-mirror-editor blockquote { margin: 8px 0 0; padding-left: 12px; border-left: 2px solid var(--field-line); }
+.prose-mirror-editor pre { margin: 8px 0 0; padding: 12px; white-space: pre-wrap; background-color: var(--field); border-radius: var(--radius-control); }
+.prose-mirror-editor p.is-editor-empty:first-child::before { content: attr(data-placeholder); float: left; height: 0; color: var(--text-muted); pointer-events: none; }
 </style>

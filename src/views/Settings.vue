@@ -1,59 +1,54 @@
 <template>
-  <!-- Telegram login page -->
-  <div class="card" v-if="telegramParams.id">
-      <h2>🔗 Connect Telegram</h2>
-      <p>Do you want to link the Telegram account <strong>{{ telegramParams.username || telegramParams.id }}</strong> to your current account ({{ user?.email }})?</p>
-      
-      <div class="actions">
-        <button class="btn btn-primary" @click="linkTelegram" :disabled="isLinking">
-          {{ isLinking ? 'Linking...' : 'Yes, Link Account' }}
-        </button>
-      </div>
-      <p v-if="linkMessage" class="status-message" :class="linkStatus">{{ linkMessage }}</p>
-    </div>
-
   <div>
-    <!-- Card 1: Account Settings -->
-    <div class="card" v-motion-fade-visible-once>
-      <h2>👤 Account Settings</h2>
-      <div class="setting-item">
-        <label>Logged In As</label>
-        <p class="user-email">{{ user?.email || 'Loading...' }}</p>
-      </div>
+    <section v-if="telegramParams.id" class="section">
+      <h2>Connect Telegram</h2>
+      <p class="telegram-question">Do you want to link the Telegram account <strong>{{ telegramParams.username || telegramParams.id }}</strong> to your current account ({{ user?.email }})?</p>
+      <button class="btn btn-primary" :disabled="isLinking" @click="linkTelegram">{{ isLinking ? 'Linking...' : 'Yes, Link Account' }}</button>
+      <StatusMessage class="message" :message="linkMessage" :type="linkStatus" />
+    </section>
 
-      <div class="setting-item">
-        <label for="newPassword">Change Password</label>
-        <div class="input-with-button">
-          <input id="newPassword" type="password" v-model="newPassword" placeholder="New Password" />
-          <button class="btn btn-secondary" @click="handleChangePassword" :disabled="!newPassword || isLoading">
-            {{ isLoading ? 'Updating...' : 'Update' }}
-          </button>
+    <section class="section">
+      <h2>Account Settings</h2>
+      <div class="settings-list panel">
+        <div class="setting-item">
+          <span class="setting-name">Logged In As</span>
+          <span class="user-email">{{ user?.email || 'Loading...' }}</span>
+        </div>
+        <form class="setting-item" @submit.prevent="handleChangePassword">
+          <label class="setting-name" for="newPassword">Change Password</label>
+          <div class="input-with-button">
+            <input id="newPassword" v-model="newPassword" type="password" autocomplete="new-password" placeholder="New Password" />
+            <button class="btn btn-secondary" :disabled="!newPassword || isLoading">{{ isLoading ? 'Updating...' : 'Update' }}</button>
+          </div>
+        </form>
+      </div>
+      <StatusMessage class="message" :message="statusMessage" :type="statusType" />
+    </section>
+
+    <section class="section">
+      <h2>Danger Zone</h2>
+      <div class="settings-list panel">
+        <div class="setting-item">
+          <div class="danger-text">
+            <span class="setting-name">Delete Account</span>
+            <p class="muted">Permanently delete your account and all associated data, including notes and uploaded files. This action cannot be undone.</p>
+          </div>
+          <button class="btn btn-danger" @click="handleDeleteAccount">Delete My Account</button>
         </div>
       </div>
-      <p v-if="statusMessage" class="status-message" :class="statusType">{{ statusMessage }}</p>
-    </div>
-    
-    <!-- Card 3: Danger Zone -->
-    <div class="card danger-zone" v-motion-fade-visible-once>
-      <h2>⚠️ Danger Zone</h2>
-      <div class="setting-item">
-        <div class="danger-text">
-          <label>Delete Account</label>
-          <p>Permanently delete your account and all associated data, including notes and uploaded files. This action cannot be undone.</p>
-        </div>
-        <button class="btn btn-danger" @click="handleDeleteAccount">Delete My Account</button>
-      </div>
-    </div>
+    </section>
   </div>
 </template>
 
 <script setup>
 import { ref, watch } from 'vue';
 import { useAuth } from '../composables/useAuth';
-import { useRoute, useRouter } from 'vue-router'; // Import route tools
+import { useStatus } from '../composables/useStatus';
+import StatusMessage from '../components/StatusMessage.vue';
+import { useRoute, useRouter } from 'vue-router';
 import { updatePassword, deleteUser } from 'firebase/auth';
-import { httpsCallable } from 'firebase/functions'; // Import functions
-import { functions } from '../services/firebase'; // Import your functions instance
+import { httpsCallable } from 'firebase/functions';
+import { functions } from '../services/firebase';
 
 const { user } = useAuth();
 const route = useRoute();
@@ -62,8 +57,7 @@ const router = useRouter();
 // Password/Account State
 const newPassword = ref('');
 const isLoading = ref(false);
-const statusMessage = ref('');
-const statusType = ref('');
+const { statusMessage, statusType, setStatus } = useStatus();
 
 // Telegram Linking State
 const telegramParams = ref({ id: null, username: null });
@@ -71,21 +65,10 @@ const isLinking = ref(false);
 const linkMessage = ref('');
 const linkStatus = ref('');
 
-watch(
-  () => route.query,
-  (newQuery) => {
-    console.log("Current URL Query Params:", newQuery); // Debug log
-
-    if (newQuery.tgId) {
-      console.log("Found Telegram ID:", newQuery.tgId); // Debug log
-      telegramParams.value = {
-        id: newQuery.tgId,
-        username: newQuery.tgName
-      };
-    }
-  },
-  { immediate: true } // This ensures it runs immediately when the page loads
-);
+// The bot sends people here with ?tgId=...&tgName=...
+watch(() => route.query, ({ tgId, tgName }) => {
+  if (tgId) telegramParams.value = { id: tgId, username: tgName };
+}, { immediate: true });
 
 const linkTelegram = async () => {
   isLinking.value = true;
@@ -96,7 +79,7 @@ const linkTelegram = async () => {
       username: telegramParams.value.username
     });
     
-    linkMessage.value = "✅ Telegram linked successfully! You can now upload images.";
+    linkMessage.value = "Telegram linked successfully! You can now upload images.";
     linkStatus.value = "success";
     
     // Clear URL params to clean up
@@ -108,24 +91,14 @@ const linkTelegram = async () => {
     
   } catch (error) {
     console.error("Linking failed", error);
-    linkMessage.value = "❌ Linking failed: " + error.message;
+    linkMessage.value = "Linking failed: " + error.message;
     linkStatus.value = "error";
   } finally {
     isLinking.value = false;
   }
 };
 
-
 // --- Methods ---
-
-const setStatus = (message, type, duration = 4000) => {
-  statusMessage.value = message;
-  statusType.value = type;
-  setTimeout(() => {
-    statusMessage.value = '';
-    statusType.value = '';
-  }, duration);
-};
 
 const handleChangePassword = async () => {
   if (newPassword.value.length < 6) {
@@ -172,64 +145,14 @@ const handleDeleteAccount = async () => {
 </script>
 
 <style scoped>
-.card { margin-bottom: 2rem; }
-h2 { border-bottom: 1px solid var(--border-color); padding-bottom: 1rem; margin-bottom: 1.5rem; }
-
-.setting-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 1rem 0;
-  flex-wrap: wrap;
-  gap: 1rem;
-}
-.setting-item:not(:last-child) {
-  border-bottom: 1px solid var(--border-color);
-}
-.setting-item label {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-.setting-item p {
-  color: var(--text-secondary);
-  margin: 0;
-}
-.user-email {
-  background-color: var(--background-secondary);
-  padding: 0.5rem 1rem;
-  border-radius: 6px;
-  font-family: 'Courier New', Courier, monospace;
-}
-.input-with-button {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.status-message {
-  margin-top: 1rem;
-  padding: 0.75rem 1rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-}
-.status-message.success { background-color: rgba(74, 222, 128, 0.2); color: #4ade80; }
-.status-message.error { background-color: rgba(255, 107, 107, 0.2); color: var(--error-color); }
-
-/* Danger Zone */
-.danger-zone {
-  border-color: var(--error-color);
-  background-image: linear-gradient(rgba(244, 63, 94, 0.05), rgba(244, 63, 94, 0.05));
-}
-.danger-zone h2 {
-  color: var(--error-color);
-}
-.danger-text {
-  flex-basis: 60%;
-}
-.btn-danger {
-  background-color: var(--error-color);
-}
-.btn-danger:hover {
-  background-color: #be123c;
-}
+.telegram-question { margin: 4px 0 16px; }
+.settings-list { margin-top: 12px; padding: 0 20px; }
+.setting-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 76px; padding: 16px 0; }
+.setting-item + .setting-item { border-top: 1px solid var(--line); }
+.setting-name { font-weight: 600; }
+.user-email { min-width: 0; overflow-wrap: anywhere; color: var(--text-muted); }
+.input-with-button { display: flex; gap: 12px; flex: 0 1 360px; }
+.danger-text { flex: 1 1 320px; max-width: 65ch; }
+.message { margin-top: 16px; }
+@media (max-width: 560px) { .settings-list { padding: 0 16px; } .input-with-button { flex-basis: 100%; } }
 </style>

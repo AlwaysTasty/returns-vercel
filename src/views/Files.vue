@@ -1,11 +1,10 @@
 <template>
-  <div class="card file-explorer-card" v-motion-fade-visible-once>
-    <h2>🗂️ File Explorer</h2>
-    <p>Browse, preview, and manage all uploaded files from your storage.</p>
-    
+  <section class="section">
+    <h2>File Explorer</h2>
+    <p class="muted">Browse, preview, and manage all uploaded files from your storage.</p>
+
     <div class="file-explorer-container">
-      <!-- File List Panel (Left) -->
-      <div class="file-list-panel">
+      <div class="file-list-panel panel">
         <div v-if="isLoading" class="panel-state">Loading files...</div>
         <div v-else-if="loadFailed" class="panel-state">Files could not be loaded. Check your connection, then open this page again.</div>
         <div v-else-if="!allFiles.length" class="panel-state">No files found in the archive.</div>
@@ -13,62 +12,48 @@
           <thead>
             <tr>
               <th>Name</th>
-              <th>Size</th>
-              <th>Uploaded</th>
-              <th class="actions-header-cell">Actions</th>
+              <th class="size-cell">Size</th>
+              <th class="uploaded-cell">Uploaded</th>
+              <th class="actions-cell">Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr 
-              v-for="file in allFiles" 
-              :key="file.path" 
-              @click="handleFileSelect(file)"
-              :class="{ selected: selectedFile && selectedFile.path === file.path }"
-            >
-              <td :title="file.name">
-                <div class="name-cell-content">
-                  <span class="file-name">{{ file.name }}</span>
-                </div>
-              </td>
+            <tr v-for="file in allFiles" :key="file.path" :class="{ selected: selectedFile?.path === file.path }" @click="handleFileSelect(file)">
+              <!-- The name is a button so that it can be reached with the keyboard. Its click is handled by the row. -->
+              <td class="name-cell" :title="file.name"><button class="file-name" :aria-pressed="selectedFile?.path === file.path">{{ file.name }}</button></td>
               <td class="size-cell">{{ formatFileSize(file.size) }}</td>
-                <td class="uploaded-cell">{{ formatTimestamp(file.created) }}</td>
-                <td class="actions-cell">
-                  <button @click.stop="deleteFile(file.path, file.name)" class="delete-btn" title="Delete File">🗑️</button>
-                </td>
+              <td class="uploaded-cell">{{ formatTimestamp(file.created) }}</td>
+              <td class="actions-cell">
+                <button class="btn btn-icon is-delete delete-btn" title="Delete File" :aria-label="`Delete ${file.name}`" @click.stop="deleteFile(file.path, file.name)"><AppIcon name="trash" /></button>
+              </td>
             </tr>
           </tbody>
         </table>
       </div>
 
-      <!-- File Preview Panel (Right) -->
-      <div class="file-preview-panel">
-        <div v-if="!selectedFile" class="panel-state">
-          Select a file from the list to preview it here.
-        </div>
-        <div v-else class="preview-wrapper">
+      <div ref="previewPanel" class="file-preview-panel panel">
+        <div v-if="!selectedFile" class="panel-state">Select a file from the list to preview it here.</div>
+        <template v-else>
           <div class="preview-header">
-            <span class="preview-filename">{{ selectedFile.name }}</span>
-           <button @click="handleDownload(selectedFile)" class="btn btn-secondary btn-small">
-              {{ isDownloading ? 'Downloading...' : 'Download' }}
-            </button>
+            <span class="preview-filename" :title="selectedFile.name">{{ selectedFile.name }}</span>
+            <button class="btn btn-secondary btn-small" @click="handleDownload(selectedFile)">{{ isDownloading ? 'Downloading...' : 'Download' }}</button>
           </div>
-
           <div class="preview-content">
             <div v-if="isLoadingPreview" class="panel-state">Loading preview...</div>
             <img v-else-if="preview.type === 'image'" :src="preview.content" alt="Image preview" />
             <pre v-else-if="preview.type === 'text'"><code>{{ preview.content }}</code></pre>
-            <iframe v-else-if="preview.type === 'pdf'" :src="preview.content" frameborder="0"></iframe>
+            <iframe v-else-if="preview.type === 'pdf'" :src="preview.content" title="PDF preview"></iframe>
             <audio v-else-if="preview.type === 'audio'" :src="preview.content" controls></audio>
             <video v-else-if="preview.type === 'video'" :src="preview.content" controls></video>
-            <div v-else class="panel-state unsupported">
+            <div v-else class="panel-state">
               <p>Preview is not available for this file type.</p>
               <span>(.{{ selectedFile.name.split('.').pop() }})</span>
             </div>
           </div>
-        </div>
+        </template>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <script setup>
@@ -76,6 +61,7 @@ import { ref, onMounted } from 'vue';
 import { storage } from '../services/firebase';
 import { listAll, getMetadata, getDownloadURL, deleteObject, ref as storageRef } from 'firebase/storage';
 import { forceFileDownload, formatFileSize, formatTimestamp } from '../utils/formatters.js';
+import AppIcon from '../components/AppIcon.vue';
 
 const isDownloading = ref(false);
 
@@ -88,6 +74,7 @@ const handleDownload = async (file) => {
 
 const allFiles = ref([]);
 const selectedFile = ref(null);
+const previewPanel = ref(null);
 const isLoading = ref(true);
 const loadFailed = ref(false);
 const isLoadingPreview = ref(false);
@@ -105,13 +92,11 @@ const deleteFile = async (filePath, fileName) => {
     if (selectedFile.value && selectedFile.value.path === filePath) {
       selectedFile.value = null;
     }
-    // You could add a success status message here if desired
   } catch (error) {
     console.error("Error deleting file:", error);
     alert("Failed to delete file. Please try again.");
   }
 };
-
 
 // --- File Fetching & Handling ---
 const fetchAllFiles = async () => {
@@ -149,6 +134,8 @@ const fetchAllFiles = async () => {
 
 const handleFileSelect = async (file) => {
   selectedFile.value = file;
+  // On small screens the preview is below the list, out of view.
+  if (window.matchMedia('(max-width: 900px)').matches) previewPanel.value.scrollIntoView({ behavior: 'smooth' });
   isLoadingPreview.value = true;
   preview.value = { type: 'none', content: '' };
 
@@ -177,145 +164,46 @@ const buildPreview = async ({ url, contentType = '' }) => {
 </script>
 
 <style scoped>
-/* Main Card & Layout */
-.file-explorer-card {
-  padding-bottom: 0;
-}
-.file-explorer-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.5rem;
-  height: 70vh;
-  min-height: 550px;
-  padding-top: 1rem;
-}
+.file-explorer-container { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 20px; height: 70vh; min-height: 550px; margin-top: 20px; }
+.file-list-panel { overflow-y: auto; }
+.file-preview-panel { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.panel-state { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 16px; text-align: center; color: var(--text-muted); }
 
-/* Panel Sizing */
-.file-list-panel {
-  flex: 1.5 1 500px;
-  min-width: 450px;
-  overflow-y: auto;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background-color: var(--background-secondary);
-}
-.file-preview-panel {
-  flex: 1 1 400px;
-  border: 1px solid var(--border-color);
-  border-radius: 8px;
-  background-color: var(--background-secondary);
-  display: flex;
-  flex-direction: column;
-}
-.panel-state {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  height: 100%;
-  color: var(--text-secondary);
-  text-align: center;
-  padding: 1rem;
-}
-.panel-state.unsupported span {
-  font-size: 0.9rem;
-  opacity: 0.7;
-  margin-top: 0.5rem;
-  display: block;
-}
+/* The name takes whatever width is left, so the date and delete button always show */
+.item-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+.item-table th, .item-table td { padding: 0 0 0 16px; height: 48px; text-align: left; border-bottom: 1px solid var(--line); }
+.item-table th { position: sticky; top: 0; z-index: 1; height: 44px; font-size: 14px; font-weight: 500; color: var(--text-muted); background-color: var(--panel); }
+.size-cell { width: 100px; white-space: nowrap; }
+.uploaded-cell { width: 160px; white-space: nowrap; }
+.item-table .actions-cell { width: 80px; padding: 0 12px 0 0; text-align: center; }
+.item-table tbody tr { cursor: pointer; }
+.item-table tbody tr.selected { background-color: var(--raised); box-shadow: inset 3px 0 var(--accent); }
+@media (hover: hover) { .item-table tbody tr:hover { background-color: var(--raised); } }
+.file-name { display: block; width: 100%; padding: 10px 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.file-name:focus-visible { outline-offset: -2px; }
 
-/* --- NEW & IMPROVED Table Styles --- */
-.item-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.item-table th, .item-table td {
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--border-color);
-  vertical-align: middle; /* Ensures all cell content is vertically centered */
-  text-align: left;
-}
-.item-table th {
-  position: sticky;
-  top: 0;
-  background-color: #313138;
-  font-weight: 600;
-  font-size: 0.9rem;
-  text-transform: uppercase;
-  white-space: nowrap; /* Prevent headers from wrapping */
-}
-.item-table tbody tr {
-  cursor: pointer;
-  transition: background-color 0.2s ease;
-}
-.item-table tbody tr:hover {
-  background-color: #3a3a44;
-}
-.item-table tbody tr.selected {
-  background-color: var(--accent-primary-glow);
-}
+.preview-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.preview-filename { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
+.preview-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.preview-content img, .preview-content video, .preview-content audio { max-width: 100%; max-height: 100%; margin: auto; padding: 16px; object-fit: contain; }
+.preview-content audio { width: 100%; }
+.preview-content iframe, .preview-content pre { flex: 1; width: 100%; margin: 0; border: 0; }
+.preview-content pre { padding: 16px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; }
 
-/* --- Cell Formatting Fixes --- */
-.name-cell-content {
-  /* Use Flexbox for robust truncation */
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
+@media (max-width: 900px) {
+  .file-explorer-container { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
+  .file-list-panel { max-height: 60vh; min-height: 160px; }
+  .file-preview-panel { height: 70vh; scroll-margin-top: 16px; }
 }
-.file-icon {
-  font-size: 1.2rem;
-  flex-shrink: 0; /* Prevent icon from shrinking */
-}
-.file-name {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis; /* This adds the "..." */
-}
-.size-cell, .uploaded-cell {
-  white-space: nowrap; /* Prevent wrapping */
-  width: 120px; /* Constrain the width of these columns */
-}
-.actions-cell {
-  text-align: center;
-  width: 80px;
-}
-.delete-btn {
-  background: none; border: none; font-size: 1.1rem;
-  color: var(--text-secondary); cursor: pointer;
-  padding: 0.4rem; border-radius: 4px;
-  width: 100%;
-}
-.delete-btn:hover {
-  color: var(--error-color);
-  background-color: rgba(244, 63, 94, 0.1);
-}
-
-/* Preview Panel Styles (unchanged) */
-.preview-wrapper, .preview-content {
-  display: flex; flex-direction: column;
-  flex-grow: 1; height: 100%;
-}
-.preview-content {
-  padding: 0; overflow: hidden;
-}
-.preview-content img, .preview-content video, .preview-content audio {
-  max-width: 100%; max-height: 100%; display: block;
-  border-radius: 4px; padding: 1rem; box-sizing: border-box;
-}
-.preview-content iframe, .preview-content pre {
-  width: 100%; height: 100%; border: none;
-}
-.preview-content pre {
-  white-space: pre-wrap; word-wrap: break-word; background-color: var(--background-primary);
-  padding: 1rem; box-sizing: border-box; color: var(--text-primary);
-}
-.preview-header {
-  display: flex; justify-content: space-between; align-items: center;
-  padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color);
-  background-color: #313138; flex-shrink: 0;
-}
-.preview-filename {
-  font-weight: 600; white-space: nowrap;
-  overflow: hidden; text-overflow: ellipsis;
+@media (max-width: 560px) {
+  /* Two lines for each file: the name, then its size and date */
+  .item-table, .item-table tbody { display: block; }
+  .item-table thead { display: none; }
+  .item-table tbody tr { display: grid; grid-template-columns: auto 1fr 44px; column-gap: 16px; align-items: center; padding: 4px 4px 4px 16px; border-bottom: 1px solid var(--line); }
+  .item-table td, .item-table .actions-cell { width: auto; height: auto; padding: 0; border: 0; }
+  .name-cell { grid-column: 1 / 3; min-width: 0; }
+  .file-name { padding: 8px 0 4px; }
+  .size-cell, .uploaded-cell { grid-row: 2; padding-bottom: 8px; font-size: 14px; color: var(--text-muted); }
+  .actions-cell { grid-column: 3; grid-row: 1 / 3; }
 }
 </style>

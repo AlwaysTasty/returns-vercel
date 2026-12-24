@@ -16,8 +16,6 @@ onAuthStateChanged(auth, (firebaseUser) => {
   user.value = firebaseUser;
 });
 
-// --- THE NEW, ROBUST FUNCTIONS ---
-
 // Function for initial app load.
 const waitForAuthInit = () => {
   return new Promise(resolve => {
@@ -28,7 +26,7 @@ const waitForAuthInit = () => {
   });
 };
 
-// NEW: This function gives us the user state on-demand for every navigation.
+// This function gives us the user state on-demand for every navigation.
 // It resolves immediately with the currently known user from the SDK.
 const getCurrentUser = () => {
   return new Promise(resolve => {
@@ -75,6 +73,6 @@ export function useAuth() {
     login,
     logout,
     waitForAuthInit,
-    getCurrentUser, // <-- Export the new on-demand function
+    getCurrentUser,
   };
 }

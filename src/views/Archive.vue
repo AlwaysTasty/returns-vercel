@@ -1,86 +1,69 @@
 <template>
   <div>
-    <!-- Section 1: Sticky Notes -->
-    <div class="card" v-motion-fade-visible-once>
-      <div class="card-header">
-        <h2>📝 Sticky Notes</h2>
-        <div class="header-actions">
+    <section class="section">
+      <div class="section-header">
+        <h2>Sticky Notes</h2>
+        <div class="section-actions">
           <button class="btn btn-secondary" @click="isRecycleBinOpen = true">
-            🗑️ Recycle Bin <span v-if="deletedNotesCount > 0" class="badge">{{ deletedNotesCount }}</span>
+            Recycle Bin <span v-if="deletedNotesCount > 0" class="muted">{{ deletedNotesCount }}</span>
           </button>
-          <button class="btn btn-primary" @click="createNewNote" :disabled="isCreatingNote">
-            {{ isCreatingNote ? 'Creating...' : '+ New Note' }}
-          </button>
+          <button class="btn btn-primary" :disabled="isCreatingNote" @click="createNewNote">{{ isCreatingNote ? 'Creating...' : '+ New Note' }}</button>
         </div>
       </div>
 
-      <div v-if="isLoadingNotes" class="loading-state">Loading notes...</div>
-      <div v-else-if="notesFailed" class="empty-state">Notes could not be loaded. Check your connection, then open this page again.</div>
-      <div v-else>
-        <transition-group v-if="activeNotes.length > 0" name="grid" tag="div" class="notes-grid">
-          <div v-for="note in activeNotes" :key="note.id" class="note-card">
-            <div class="note-content" @focusout="onEditEnd">
-              <TiptapEditor
-                :model-value="drafts.get(note.id) ?? note.content"
-                @update:modelValue="(newContent) => noteSaver.edit(note.id, newContent)"
-              />
-            </div>
-            <div class="note-footer">
-              <div class="note-meta">
-                <span v-if="noteStatus.get(note.id) === 'saving'" class="save-status">Saving...</span>
-                <span v-else-if="noteStatus.get(note.id) === 'saved'" class="save-status saved">✓ Saved</span>
-                <span v-else-if="noteStatus.get(note.id) === 'error'" class="save-status error" role="alert">
-                  Not saved. <button class="retry-btn" @click="noteSaver.flush(note.id)">Try again</button>
-                </span>
-              </div>
-              <button @click.stop="moveToRecycleBin(note.id)" class="delete-note-btn" title="Move to Recycle Bin">🗑️</button>
-            </div>
+      <div v-if="isLoadingNotes" class="state">Loading notes...</div>
+      <div v-else-if="notesFailed" class="state">Notes could not be loaded. Check your connection, then open this page again.</div>
+      <div v-else-if="!activeNotes.length" class="state">No active notes found. Click "+ New Note" to start.</div>
+      <div v-else class="notes-grid">
+        <article v-for="note in activeNotes" :key="note.id" class="note-card panel">
+          <div class="note-content" @focusout="onEditEnd">
+            <TiptapEditor
+              :model-value="drafts.get(note.id) ?? note.content"
+              @update:model-value="(newContent) => noteSaver.edit(note.id, newContent)"
+            />
           </div>
-        </transition-group>
-        <div v-else class="empty-state">No active notes found. Click "+ New Note" to start.</div>
+          <div class="note-footer">
+            <span v-if="noteStatus.get(note.id) === 'saving'" class="save-status">Saving...</span>
+            <span v-else-if="noteStatus.get(note.id) === 'saved'" class="save-status saved">Saved</span>
+            <span v-else-if="noteStatus.get(note.id) === 'error'" class="save-status error" role="alert">
+              Not saved. <button class="retry-btn" @click="noteSaver.flush(note.id)">Try again</button>
+            </span>
+            <button class="btn btn-icon is-delete delete-note-btn" title="Move to Recycle Bin" aria-label="Move to Recycle Bin" @click="moveToRecycleBin(note.id)"><AppIcon name="trash" /></button>
+          </div>
+        </article>
       </div>
-    </div>
+    </section>
 
-
-    <!-- Section 2: Image Explorer -->
-    <div class="card" v-motion-fade-visible-once>
-      <div class="card-header">
-        <h2>🖼️ Image Archive</h2>
-        <button v-if="!imagesLoaded" class="btn btn-secondary" @click="loadImages" :disabled="isLoadingImages">
-          {{ isLoadingImages ? 'Loading...' : 'Load Images' }}
-        </button>
+    <section class="section">
+      <div class="section-header">
+        <h2>Image Archive</h2>
+        <button v-if="!imagesLoaded" class="btn btn-secondary" @click="loadImages">Load Images</button>
       </div>
-      
-      <div v-if="imagesLoaded">
-        <div v-if="isLoadingImages" class="loading-state">Loading images...</div>
-        <div v-else-if="imagesFailed" class="empty-state">
-          Images could not be loaded. <button class="retry-btn" @click="loadImages">Try again</button>
-        </div>
-        <div v-else-if="!images.length" class="empty-state">No images found in storage.</div>
-        <transition-group v-else name="grid" tag="div" class="image-grid">
-          <div v-for="image in images" :key="image.path" class="image-card">
-            <a :href="image.url" target="_blank"><img :src="image.url" class="image-preview" loading="lazy" /></a>
+
+      <template v-if="imagesLoaded">
+        <div v-if="isLoadingImages" class="state">Loading images...</div>
+        <div v-else-if="imagesFailed" class="state">Images could not be loaded. <button class="retry-btn" @click="loadImages">Try again</button></div>
+        <div v-else-if="!images.length" class="state">No images found in storage.</div>
+        <div v-else class="image-grid">
+          <article v-for="image in images" :key="image.path" class="image-card panel">
+            <a :href="image.url" target="_blank"><img :src="image.url" :alt="image.name" class="image-preview" loading="lazy" /></a>
             <div class="image-meta">
-              <!-- FIXED: Display remarks -->
               <p v-if="image.remarks" class="image-remarks">"{{ image.remarks }}"</p>
-              <p><strong>By:</strong> {{ image.uploaderEmail.split('@')[0] }}</p>
-              <p><strong>On:</strong> {{ formatTimestamp(new Date(image.uploadTimestamp)) }}</p>
+              <p><span class="muted">By:</span> {{ image.uploaderEmail.split('@')[0] }}</p>
+              <p><span class="muted">On:</span> {{ formatTimestamp(new Date(image.uploadTimestamp)) }}</p>
               <div class="image-actions">
-                <button @click="handleCopyClick(image)" class="btn btn-small">Copy</button>
-                <button @click="handleDownloadClick(image)" class="btn btn-small">Download</button>
-                <button @click="deleteImage(image.path)" class="btn btn-small btn-danger">Delete</button>
+                <button class="btn btn-secondary btn-small" @click="handleCopyClick(image)">Copy</button>
+                <button class="btn btn-secondary btn-small" @click="handleDownloadClick(image)">Download</button>
+                <button class="btn btn-secondary btn-small delete-btn" @click="deleteImage(image.path)">Delete</button>
               </div>
             </div>
-          </div>
-        </transition-group>
-      </div>
-    </div>
-  <RecycleBinModal
-    v-if="isRecycleBinOpen"
-    @close="isRecycleBinOpen = false"
-    @restore="restoreNote"
-  />
-  <StatusMessage :message="statusMessage" :type="statusType" />
+          </article>
+        </div>
+      </template>
+    </section>
+
+    <RecycleBinModal v-if="isRecycleBinOpen" @close="isRecycleBinOpen = false" />
+    <StatusMessage :message="statusMessage" :type="statusType" floating />
   </div>
 </template>
 
@@ -91,6 +74,7 @@ import { useStatus } from '../composables/useStatus';
 import { db, storage } from '../services/firebase';
 import { collection, query, onSnapshot, addDoc, updateDoc, serverTimestamp, doc, orderBy } from 'firebase/firestore';
 import { listAll, getDownloadURL, getMetadata, ref as storageRef, deleteObject } from 'firebase/storage';
+import AppIcon from '../components/AppIcon.vue';
 import TiptapEditor from '../components/TiptapEditor.vue';
 import RecycleBinModal from '../components/RecycleBinModal.vue';
 import StatusMessage from '../components/StatusMessage.vue';
@@ -199,16 +183,6 @@ const moveToRecycleBin = async (noteId) => {
   }
 };
 
-const restoreNote = async (noteId) => {
-  try {
-    await updateDoc(doc(db, 'notes', noteId), { isDeleted: false, deletedAt: null });
-    setStatus('Note restored.', 'success');
-  } catch (e) {
-    console.error("Error restoring note: ", e);
-    setStatus('The note could not be restored. Please try again.', 'error');
-  }
-};
-
 // --- Image Explorer State & Logic ---
 const images = ref([]);
 const imagesLoaded = ref(false);
@@ -232,7 +206,7 @@ const loadImages = async () => {
         url,
         uploaderEmail: customMeta.uploaderEmail || 'N/A',
         uploadTimestamp: customMeta.uploadTimestamp || metadata.timeCreated,
-        remarks: customMeta.remarks || '', // <-- FIXED: Correctly fetch remarks
+        remarks: customMeta.remarks || '',
       };
     });
     const fetchedImages = await Promise.all(imagePromises);
@@ -267,103 +241,24 @@ const handleDownloadClick = async (image) => {
 </script>
 
 <style scoped>
-.note-card {
-  background-color: var(--background-secondary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  transition: box-shadow 0.2s;
-}
-.note-card:focus-within {
-  box-shadow: 0 0 0 2px var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-.note-content { padding: 1rem; flex-grow: 1; }
-.note-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border-color);
-  background-color: #111111;
-  min-height: 42px; /* Ensure footer has a consistent height */
-}
-.note-meta {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+.note-card { display: flex; flex-direction: column; }
+.note-card:has(.ProseMirror:focus) { outline: 2px solid var(--accent); outline-offset: -1px; }
+.note-content { flex: 1; }
+.note-footer { display: flex; align-items: center; min-height: 44px; padding-left: 16px; border-top: 1px solid var(--line); }
+.delete-note-btn { margin-left: auto; }
 
-/* NEW Save Status Indicator Styles */
-.save-status {
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  transition: opacity 0.3s ease;
-}
-.save-status.saved {
-  color: #4ade80; /* A success green */
-}
-.save-status.error { color: var(--error-color); }
-.retry-btn { background: none; border: none; padding: 0.25rem; font: inherit; color: var(--text-primary); text-decoration: underline; cursor: pointer; }
+.save-status { font-size: 14px; color: var(--text-muted); }
+.save-status.saved { color: var(--success-text); }
+.save-status.error { color: var(--danger-text); }
+.retry-btn { min-height: 44px; padding: 0 4px; font: inherit; color: var(--text); text-decoration: underline; background: none; border: 0; cursor: pointer; }
 
-.delete-note-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); font-size: 1.1rem; border-radius: 4px; padding: 0.25rem; }
-.delete-note-btn:hover { color: var(--error-color); background-color: rgba(244, 63, 94, 0.1); }
-.card { margin-bottom: 2rem; }
-.card-header { display: flex; justify-content: space-between; align-items: center; }
-.loading-state, .empty-state { padding: 3rem 1rem; text-align: center; color: var(--text-secondary); }
-
-/* --- New Sticky Note Styles --- */
-.notes-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 1.5rem;
-  margin-top: 1.5rem;
-}
-.note-card {
-  background-color: var(--background-secondary);
-  border-radius: 8px;
-  border: 1px solid var(--border-color);
-  display: flex;
-  flex-direction: column;
-  transition: box-shadow 0.2s;
-}
-.note-card:focus-within {
-  box-shadow: 0 0 0 2px var(--accent-primary);
-  border-color: var(--accent-primary);
-}
-.note-content { padding: 1rem; flex-grow: 1; }
-.note-footer {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 0.75rem 1rem;
-  border-top: 1px solid var(--border-color);
-  background-color: #111111;
-}
-.note-meta { display: flex; align-items: center; gap: 0.5rem; font-size: 0.8rem; color: var(--text-secondary); }
-.delete-note-btn { background: none; border: none; cursor: pointer; color: var(--text-secondary); font-size: 1.1rem; border-radius: 4px; padding: 0.25rem; }
-.delete-note-btn:hover { color: var(--error-color); background-color: rgba(244, 63, 94, 0.1); }
-
-
-/* --- Image Explorer Styles --- */
-.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
-.image-card { background: var(--background-secondary); border-radius: 8px; overflow: hidden; }
-.image-preview { width: 100%; height: 150px; object-fit: cover; display: block; }
-.image-meta { padding: 1rem; font-size: 0.9rem; }
-.image-meta p { margin: 0 0 0.5rem 0; color: var(--text-secondary); }
-.image-meta p strong { color: var(--text-primary); }
-.image-remarks {
-  font-style: italic;
-  padding-left: 0.75rem;
-  border-left: 3px solid var(--border-color);
-  color: var(--text-primary) !important;
-}
-.image-actions { display: flex; gap: 0.5rem; margin-top: 1rem; }
-.btn-small { padding: 0.4rem 0.8rem; font-size: 0.9rem; }
-.btn-danger { background-color: var(--error-color); }
-
-/* --- Grid Animation --- */
-.grid-enter-active, .grid-leave-active { transition: all 0.4s ease; }
-.grid-enter-from, .grid-leave-to { opacity: 0; transform: scale(0.9); }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 20px; }
+.image-card { display: flex; flex-direction: column; overflow: hidden; }
+.image-preview { display: block; width: 100%; height: 160px; object-fit: cover; }
+.image-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px; font-size: 14px; }
+.image-remarks { margin-bottom: 4px; overflow-wrap: anywhere; }
+.image-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.image-actions .btn { flex: 1 0 auto; padding: 0 10px; }
+.delete-btn { color: var(--danger-text); }
 </style>

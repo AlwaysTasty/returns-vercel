@@ -1,59 +1,47 @@
 <template>
-  <div class="login-container">
-      <div class="card login-modal" v-motion-popup>
-        <!-- Tab Navigation -->
-        <div class="auth-tabs">
-          <button @click="activeTab = 'login'" :class="{ active: activeTab === 'login' }">
-            Login
-          </button>
-          <button @click="activeTab = 'register'" :class="{ active: activeTab === 'register' }">
-            Register
-          </button>
-        </div>
-
-        <!-- Login Form -->
-          <div v-if="activeTab === 'login'">
-            <h2>Secure Login</h2>
-            <p>Charlie Returns Dashboard</p>
-            <form @submit.prevent="handleLogin">
-              <div class="input-group">
-                <label for="email">Email</label>
-                <input id="email" type="email" v-model="loginForm.email" placeholder="you@example.com" required />
-              </div>
-              <div class="input-group">
-                <label for="password">Password</label>
-                <input id="password" type="password" v-model="loginForm.password" placeholder="••••••••" required />
-              </div>
-              <button type="submit" class="btn btn-primary" :disabled="isLoading">
-                {{ isLoading ? 'Logging In...' : 'Log In' }}
-              </button>
-              <p v-if="loginForm.error" class="error-message">{{ loginForm.error }}</p>
-            </form>
-          </div>
-
-          <!-- Register Form -->
-          <div v-else-if="activeTab === 'register'">
-            <h2>Request Access</h2>
-            <p>Your account will be created upon approval</p>
-            <form @submit.prevent="handleRegister">
-              <div class="input-group">
-                <label for="reg-email">Email</label>
-                <input id="reg-email" type="email" v-model="registerForm.email" placeholder="you@example.com" required />
-              </div>
-              <div class="input-group">
-                <label for="reg-password">Password</label>
-                <input id="reg-password" type="password" v-model="registerForm.password" placeholder="Choose a strong password" required />
-              </div>
-              <button type="submit" class="btn btn-primary" :disabled="isLoading">
-                {{ isLoading ? 'Requesting...' : 'Request Account' }}
-              </button>
-              <p v-if="registerForm.error" class="error-message">{{ registerForm.error }}</p>
-              <p v-if="registerForm.success" class="success-message">{{ registerForm.success }}</p>
-            </form>
-          </div>
-
+  <main class="login-container">
+    <div class="login-box panel">
+      <div class="auth-tabs">
+        <button :class="{ active: activeTab === 'login' }" :aria-pressed="activeTab === 'login'" @click="activeTab = 'login'">Login</button>
+        <button :class="{ active: activeTab === 'register' }" :aria-pressed="activeTab === 'register'" @click="activeTab = 'register'">Register</button>
       </div>
-  </div>
+
+      <form v-if="activeTab === 'login'" key="login" @submit.prevent="handleLogin">
+        <div>
+          <h2>Secure Login</h2>
+          <p class="muted">Charlie Returns Dashboard</p>
+        </div>
+        <div class="input-group">
+          <label class="field-label" for="email">Email</label>
+          <input id="email" v-model="loginForm.email" type="email" autocomplete="username" placeholder="you@example.com" required />
+        </div>
+        <div class="input-group">
+          <label class="field-label" for="password">Password</label>
+          <input id="password" v-model="loginForm.password" type="password" autocomplete="current-password" placeholder="••••••••" required />
+        </div>
+        <button type="submit" class="btn btn-primary" :disabled="isLoading">{{ isLoading ? 'Logging In...' : 'Log In' }}</button>
+        <p v-if="loginForm.error" class="error-message" role="alert">{{ loginForm.error }}</p>
+      </form>
+
+      <form v-else key="register" @submit.prevent="handleRegister">
+        <div>
+          <h2>Request Access</h2>
+          <p class="muted">Your account will be created upon approval</p>
+        </div>
+        <div class="input-group">
+          <label class="field-label" for="reg-email">Email</label>
+          <input id="reg-email" v-model="registerForm.email" type="email" autocomplete="username" placeholder="you@example.com" required />
+        </div>
+        <div class="input-group">
+          <label class="field-label" for="reg-password">Password</label>
+          <input id="reg-password" v-model="registerForm.password" type="password" autocomplete="new-password" placeholder="Choose a strong password" required />
+        </div>
+        <button type="submit" class="btn btn-primary" :disabled="isLoading">{{ isLoading ? 'Requesting...' : 'Request Account' }}</button>
+        <p v-if="registerForm.error" class="error-message" role="alert">{{ registerForm.error }}</p>
+        <p v-if="registerForm.success" class="success-message" role="status">{{ registerForm.success }}</p>
+      </form>
+    </div>
+  </main>
 </template>
 
 <script setup>
@@ -111,35 +99,16 @@ const handleRegister = async () => {
 </script>
 
 <style scoped>
-/* Main Container */
-.login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 2rem; }
-.login-modal { max-width: 400px; width: 100%; text-align: center; }
-.login-modal p { margin: 0.5rem 0 1.5rem; color: var(--text-secondary); }
+.login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+.login-box { width: 100%; max-width: 400px; }
 
-/* Tabs */
-.auth-tabs { display: flex; border-bottom: 1px solid var(--border-color); margin-bottom: 1.5rem; }
-.auth-tabs button {
-  flex-grow: 1; padding: 1rem;
-  background: none; border: none; color: var(--text-secondary);
-  font-size: 1rem; font-weight: 600; cursor: pointer;
-  border-bottom: 3px solid transparent;
-  transition: color 0.2s, border-color 0.2s;
-}
-.auth-tabs button:hover { color: var(--text-primary); }
-.auth-tabs button.active {
-  color: var(--accent-primary);
-  border-bottom-color: var(--accent-primary);
-}
+.auth-tabs { display: flex; border-bottom: 1px solid var(--line); }
+.auth-tabs button { flex: 1; min-height: 52px; font: inherit; font-weight: 600; color: var(--text-muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.auth-tabs button:hover { color: var(--text); }
+.auth-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 
-/* Form Groups and Messages */
-.input-group { margin-bottom: 1.5rem; text-align: left; }
-.input-group label { display: block; margin-bottom: 0.5rem; font-size: 0.9rem; color: var(--text-secondary); }
-.error-message { margin-top: 1rem; color: var(--error-color); font-size: 0.9rem; }
-.success-message { margin-top: 1rem; color: #4ade80; background-color: rgba(74, 222, 128, 0.1); padding: 0.75rem; border-radius: 6px; font-size: 0.9rem; text-align: left; }
-
-/* Transitions */
-.modal-fade-enter-active { transition: all 0.5s ease-out; }
-.modal-fade-enter-from { opacity: 0; transform: translateY(-50px); }
-.form-fade-enter-active, .form-fade-leave-active { transition: opacity 0.2s ease; }
-.form-fade-enter-from, .form-fade-leave-to { opacity: 0; }
+form { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
+.input-group { display: flex; flex-direction: column; gap: 6px; }
+.error-message { color: var(--danger-text); }
+.success-message { color: var(--success-text); }
 </style>
