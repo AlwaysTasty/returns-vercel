@@ -6,7 +6,7 @@
         <button class="btn btn-secondary" @click="resetForm">Reset Data</button>
       </div>
 
-      <div class="terminals-grid">
+      <div class="terminals-grid panel">
         <div v-for="(terminal, index) in terminals" :key="index" class="terminal-card">
           <div class="terminal-selector-group">
             <label class="field-label" :for="`terminal-select-${index}`">Terminal</label>
@@ -40,31 +40,28 @@
     <section class="section">
       <h3>Overall Summary</h3>
       <dl class="summary-grid">
-        <div><dt class="field-label">Total Flights</dt><dd>{{ globalTotals.totalFlights }}</dd></div>
-        <div><dt class="field-label">Total Bags</dt><dd>{{ globalTotals.allTotalBags }}</dd></div>
-        <div><dt class="field-label">Total People</dt><dd>{{ globalTotals.allPeople }}</dd></div>
+        <div><dt>Total Flights</dt><dd>{{ globalTotals.totalFlights }}</dd></div>
+        <div><dt>Total Bags</dt><dd>{{ globalTotals.allTotalBags }}</dd></div>
+        <div><dt>Total People</dt><dd>{{ globalTotals.allPeople }}</dd></div>
       </dl>
 
       <h4>Terminal Breakdown</h4>
-      <table class="data-table breakdown">
-        <thead><tr><th>Terminal</th><th>Flights</th><th>People</th><th>Total Bags</th></tr></thead>
-        <tbody>
-          <tr v-for="(terminal, index) in terminals" :key="index">
-            <td class="terminal-name">{{ terminal.selectedTerminal }}</td>
-            <td>{{ terminalTotals[index].totalFlights }}</td>
-            <td>{{ terminal.people || 0 }}</td>
-            <td>{{ terminalTotals[index].totalBags }}</td>
-          </tr>
-        </tbody>
-      </table>
+      <ul class="breakdown">
+        <li v-for="(terminal, index) in terminals" :key="index">
+          <span><span class="terminal-badge">{{ terminal.selectedTerminal }}</span></span>
+          <span><span class="muted">Flights:</span> {{ terminalTotals[index].totalFlights }}</span>
+          <span><span class="muted">People:</span> {{ terminal.people || 0 }}</span>
+          <span><span class="muted">Total Bags:</span> {{ terminalTotals[index].totalBags }}</span>
+        </li>
+      </ul>
 
       <div class="actions">
         <button class="btn btn-secondary" @click="copySummary">Copy Summary</button>
         <button class="btn btn-primary" :disabled="isUploading" @click="uploadReturns">
           {{ isUploading ? 'Uploading...' : 'Upload Returns' }}
         </button>
-        <StatusMessage class="upload-status" :message="uploadStatus" :type="statusType" />
       </div>
+      <StatusMessage class="upload-status" :message="uploadStatus" :type="statusType" />
     </section>
   </div>
 </template>
@@ -194,56 +191,56 @@ const copySummary = () => {
 </script>
 
 <style scoped>
-/* The gap reads as the splitter between three panes */
-.terminals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; background-color: var(--line); }
-.terminal-card { background-color: var(--panel); }
-.terminal-selector-group { display: flex; align-items: center; justify-content: space-between; padding: 8px 8px 8px 12px; }
-.terminal-selector-group select { width: 72px; font-size: 16px; font-weight: 700; color: var(--accent); cursor: pointer; }
-.terminal-selector-group option { color: var(--text); }
+.terminals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.terminal-card { padding: 20px 24px 24px; }
+.terminal-card + .terminal-card { border-left: 1px solid var(--line); }
 
-/* The fields are the cells of a grid. Each field fills its cell, so a click
-   anywhere in the cell, label included, lands in the field. */
-.input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; padding: 1px 0; background-color: var(--field-line); }
-.input-group { position: relative; background-color: var(--field); }
+/* The terminal is chosen on its own yellow sign */
+.terminal-selector-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.terminal-selector-group select {
+  width: 88px; padding: 0 32px 0 14px; font-size: 20px; font-weight: 700; color: var(--on-accent); cursor: pointer;
+  background: var(--accent) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2317150c' stroke-width='2' d='M3 6l5 5 5-5'/%3e%3c/svg%3e") no-repeat right 12px center / 14px;
+  border: 0; border-radius: 4px; appearance: none;
+}
+.terminal-selector-group select:focus { outline: 2px solid var(--text); outline-offset: 2px; }
+.terminal-selector-group option { background-color: var(--raised); color: var(--text); }
+
+.input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.input-group { display: flex; flex-direction: column; gap: 6px; }
 .input-group.full-width { grid-column: 1 / -1; }
-.input-group .field-label { position: absolute; top: 6px; left: 12px; z-index: 1; pointer-events: none; }
-.input-group :is(input, textarea) { display: block; height: 60px; padding: 24px 12px 6px; font-size: 18px; line-height: 28px; border: 0; border-radius: 0; }
-.input-group textarea { min-height: 60px; }
-.input-group :is(input, textarea):focus { outline-offset: -2px; }
-@media (hover: hover) { .input-group :is(input, textarea):hover { background-color: var(--panel); } }
+.input-group input { font-size: 18px; }
 
 input[type="number"] { appearance: textfield; }
 input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance: none; margin: 0; }
 
-.stepper { display: flex; padding-top: 24px; }
-.stepper input { height: 36px; min-width: 0; min-height: 0; padding: 0; text-align: center; }
-.stepper button { flex: 0 0 44px; font: 18px/1 var(--mono); color: var(--accent); background-color: var(--raised); border: 0; cursor: pointer; touch-action: manipulation; }
-.stepper button:focus-visible { outline-offset: -2px; }
+.stepper { display: flex; }
+.stepper input { min-width: 0; padding: 0; text-align: center; border-radius: 0; border-inline: 0; }
+.stepper button { flex: 0 0 44px; font: inherit; font-size: 20px; color: var(--text); background-color: var(--raised); border: 1px solid var(--field-line); cursor: pointer; touch-action: manipulation; }
+.stepper button:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.stepper button:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 @media (hover: hover) { .stepper button:hover { background-color: var(--raised-hover); } }
 
-.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; }
-.summary-grid div { padding: 8px 12px; }
-.summary-grid div + div { border-left: 1px solid var(--line); }
-.summary-grid dd { margin: 0; font: 600 32px/40px var(--mono); }
+.summary-grid { display: flex; gap: 48px; margin: 12px 0 24px; }
+.summary-grid div { display: flex; flex-direction: column-reverse; }
+.summary-grid dt { font-size: 14px; color: var(--text-muted); }
+.summary-grid dd { margin: 0; font-size: 40px; font-weight: 600; line-height: 1.15; }
 
-.section > h4 { border-top: 1px solid var(--line); }
-.breakdown { table-layout: fixed; }
-.breakdown :is(th, td):not(:first-child) { text-align: right; }
-.breakdown th { background-color: transparent; }
-.terminal-name { font-weight: 700; color: var(--accent); }
+.breakdown { list-style: none; margin: 4px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
+.breakdown li { display: grid; grid-template-columns: 64px repeat(3, 140px); align-items: center; padding: 12px 0; }
+.breakdown li + li { border-top: 1px solid var(--line); }
 
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; }
+.actions { display: flex; gap: 12px; margin-top: 20px; }
+.upload-status { margin-top: 16px; }
 
 @media (max-width: 900px) {
   .terminals-grid { grid-template-columns: minmax(0, 1fr); }
-}
-@media (max-width: 768px), (pointer: coarse) {
-  .input-group :is(input, textarea) { height: 68px; }
-  .stepper input { height: 44px; }
-  .stepper button { flex-basis: 48px; }
+  .terminal-card { padding: 16px; }
+  .terminal-card + .terminal-card { border-left: 0; border-top: 1px solid var(--line); }
 }
 @media (max-width: 560px) {
-  .actions .btn { flex: 1; }
-  .upload-status { flex-basis: 100%; }
+  .summary-grid { justify-content: space-between; gap: 12px; }
+  .summary-grid dd { font-size: 32px; }
+  .breakdown li { grid-template-columns: 48px 1fr 1fr 1.3fr; font-size: 14px; }
+  .actions .btn { flex: 1; padding: 0 12px; }
 }
 </style>

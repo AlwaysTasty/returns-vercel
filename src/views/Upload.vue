@@ -2,95 +2,91 @@
   <div>
     <section class="section">
       <h2>Image Staging Area</h2>
-      <div class="section-body">
-        <h4>Select images</h4>
-        <div class="actions">
-          <button class="btn" :class="stagedFiles.length ? 'btn-secondary' : 'btn-primary'" @click="imageInput.click()">+ Add Images to Stage</button>
-          <button class="btn" :class="stagedFiles.length ? 'btn-primary' : 'btn-secondary'" :disabled="!stagedFiles.length || isUploading" @click="uploadImages">
-            {{ isUploading ? 'Uploading Images...' : `Upload All ${stagedFiles.length} Image(s)` }}
-          </button>
-        </div>
-        <StatusMessage class="progress" :message="imageProgress.message" :type="imageProgress.type" />
-        <input id="imageInput" ref="imageInput" type="file" accept="image/*" multiple hidden @change="handleFileSelection" />
+      <h4>Select images</h4>
+      <div class="actions">
+        <button class="btn" :class="stagedFiles.length ? 'btn-secondary' : 'btn-primary'" @click="imageInput.click()">+ Add Images to Stage</button>
+        <button class="btn" :class="stagedFiles.length ? 'btn-primary' : 'btn-secondary'" :disabled="!stagedFiles.length || isUploading" @click="uploadImages">
+          {{ isUploading ? 'Uploading Images...' : `Upload All ${stagedFiles.length} Image(s)` }}
+        </button>
+      </div>
+      <StatusMessage class="progress" :message="imageProgress.message" :type="imageProgress.type" />
+      <input id="imageInput" ref="imageInput" type="file" accept="image/*" multiple hidden @change="handleFileSelection" />
 
-        <div v-if="!stagedFiles.length" class="state staging-empty">Your selected images will appear here.</div>
-        <div v-else class="file-grid">
-          <article v-for="item in stagedFiles" :key="item.id" class="file-card panel">
-            <div class="card-preview">
-              <img :src="item.previewUrl" :alt="item.file.name" />
-              <button class="overlay-btn remove-btn-corner" title="Remove file" aria-label="Remove file" @click="removeFile(item.id)"><AppIcon name="close" /></button>
-              <div class="preview-tools">
-                <button class="overlay-btn crop-btn" title="Crop Image" @click="openCropper(item)"><AppIcon name="crop" /> Crop</button>
-                <a class="overlay-btn view-btn" :href="item.previewUrl" target="_blank" title="View Full Image"><AppIcon name="expand" /> View</a>
-              </div>
+      <div v-if="!stagedFiles.length" class="state staging-empty">Your selected images will appear here.</div>
+      <div v-else class="file-grid">
+        <article v-for="item in stagedFiles" :key="item.id" class="file-card panel">
+          <div class="card-preview">
+            <img :src="item.previewUrl" :alt="item.file.name" />
+            <button class="overlay-btn remove-btn-corner" title="Remove file" aria-label="Remove file" @click="removeFile(item.id)"><AppIcon name="close" /></button>
+            <div class="preview-tools">
+              <button class="overlay-btn crop-btn" title="Crop Image" @click="openCropper(item)"><AppIcon name="crop" /> Crop</button>
+              <a class="overlay-btn view-btn" :href="item.previewUrl" target="_blank" title="View Full Image"><AppIcon name="expand" /> View</a>
             </div>
+          </div>
 
-            <div class="card-body">
-              <div v-if="!item.isEditingName" class="filename-display">
-                <span class="name">{{ item.editableName }}</span><span class="muted">{{ item.extension }}</span>
-                <button class="btn btn-icon edit-name-btn" title="Edit name" aria-label="Edit name" @click="startNameEdit(item)"><AppIcon name="pencil" /></button>
-              </div>
-              <div v-else class="filename-edit">
-                <input
-                  :ref="el => { if (el) item.inputRef = el }"
-                  v-model="item.editableName"
-                  type="text"
-                  aria-label="Image name"
-                  @blur="saveName(item)"
-                  @keydown.enter.prevent="saveName(item)"
-                  @keydown.esc.prevent="cancelNameEdit(item)"
-                />
-                <span class="muted">{{ item.extension }}</span>
-              </div>
-              <button class="btn btn-secondary timestamp-btn" title="Set Timestamp" @click="openPicker(item)">
-                <AppIcon name="calendar" /> {{ formatTimestamp(item.uploadDate) }}
-              </button>
-              <textarea v-model="item.remarks" rows="2" placeholder="Optional remarks..." aria-label="Remarks"></textarea>
+          <div class="card-body">
+            <div v-if="!item.isEditingName" class="filename-display">
+              <span class="name">{{ item.editableName }}</span><span class="muted">{{ item.extension }}</span>
+              <button class="btn btn-icon edit-name-btn" title="Edit name" aria-label="Edit name" @click="startNameEdit(item)"><AppIcon name="pencil" /></button>
             </div>
-          </article>
-        </div>
+            <div v-else class="filename-edit">
+              <input
+                :ref="el => { if (el) item.inputRef = el }"
+                v-model="item.editableName"
+                type="text"
+                aria-label="Image name"
+                @blur="saveName(item)"
+                @keydown.enter.prevent="saveName(item)"
+                @keydown.esc.prevent="cancelNameEdit(item)"
+              />
+              <span class="muted">{{ item.extension }}</span>
+            </div>
+            <button class="btn btn-secondary timestamp-btn" title="Set Timestamp" @click="openPicker(item)">
+              <AppIcon name="calendar" /> {{ formatTimestamp(item.uploadDate) }}
+            </button>
+            <textarea v-model="item.remarks" rows="2" placeholder="Optional remarks..." aria-label="Remarks"></textarea>
+          </div>
+        </article>
       </div>
     </section>
 
     <section class="section">
       <h2>Other File Uploader</h2>
-      <div class="section-body">
-        <p class="muted">Upload other file types to 'Files'.</p>
+      <p class="muted">Upload other file types to 'Files'.</p>
 
-        <div
-          class="drop-zone"
-          :class="{ 'is-dragover': isDragOver }"
-          @dragover.prevent="isDragOver = true"
-          @dragleave.prevent="isDragOver = false"
-          @drop.prevent="handleGeneralFileDrop"
-        >
-          <template v-if="!generalFilesToUpload.length">
-            <p>Drag & Drop Files Here</p>
-            <span>or</span>
-          </template>
-          <ul v-else class="general-file-list">
-            <li v-for="{ id, file } in generalFilesToUpload" :key="id">
-              <span class="name">{{ file.name }}</span>
-              <span class="muted">{{ formatFileSize(file.size) }}</span>
-              <button class="btn btn-icon" title="Remove file" aria-label="Remove file" @click="removeGeneralFile(id)"><AppIcon name="close" /></button>
-            </li>
-          </ul>
-          <button class="btn btn-secondary browse-btn" @click="generalInput.click()">Browse Files</button>
-        </div>
-        <input id="generalFileInput" ref="generalInput" type="file" multiple hidden @change="handleGeneralFileSelection" />
-
-        <div class="actions actions-end">
-          <button class="btn btn-primary" :disabled="!generalFilesToUpload.length || isUploadingGeneralFiles" @click="uploadGeneralFiles">
-            {{ isUploadingGeneralFiles ? 'Uploading...' : `Upload ${generalFilesToUpload.length} File(s)` }}
-          </button>
-        </div>
-        <StatusMessage class="progress" :message="fileProgress.message" :type="fileProgress.type" />
+      <div
+        class="drop-zone"
+        :class="{ 'is-dragover': isDragOver }"
+        @dragover.prevent="isDragOver = true"
+        @dragleave.prevent="isDragOver = false"
+        @drop.prevent="handleGeneralFileDrop"
+      >
+        <template v-if="!generalFilesToUpload.length">
+          <p>Drag & Drop Files Here</p>
+          <span>or</span>
+        </template>
+        <ul v-else class="general-file-list">
+          <li v-for="{ id, file } in generalFilesToUpload" :key="id">
+            <span class="name">{{ file.name }}</span>
+            <span class="muted">{{ formatFileSize(file.size) }}</span>
+            <button class="btn btn-icon" title="Remove file" aria-label="Remove file" @click="removeGeneralFile(id)"><AppIcon name="close" /></button>
+          </li>
+        </ul>
+        <button class="btn btn-secondary browse-btn" @click="generalInput.click()">Browse Files</button>
       </div>
+      <input id="generalFileInput" ref="generalInput" type="file" multiple hidden @change="handleGeneralFileSelection" />
+
+      <div class="actions actions-end">
+        <button class="btn btn-primary" :disabled="!generalFilesToUpload.length || isUploadingGeneralFiles" @click="uploadGeneralFiles">
+          {{ isUploadingGeneralFiles ? 'Uploading...' : `Upload ${generalFilesToUpload.length} File(s)` }}
+        </button>
+      </div>
+      <StatusMessage class="progress" :message="fileProgress.message" :type="fileProgress.type" />
     </section>
 
     <section v-if="uploadLog.length" class="section">
       <h4>Upload Log</h4>
-      <div class="status-log">
+      <div class="status-log panel">
         <p v-for="(entry, index) in uploadLog" :key="index" :class="entry.type">{{ entry.message }}</p>
       </div>
     </section>
@@ -298,39 +294,39 @@ const uploadGeneralFiles = async () => {
 </script>
 
 <style scoped>
-.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .actions-end { justify-content: flex-end; }
-.progress { margin-top: 12px; }
+.progress { margin-top: 16px; }
 
-.staging-empty, .file-grid, .drop-zone { margin-top: 12px; }
-.staging-empty { padding: 72px 16px; background-color: var(--field); border: 1px solid var(--line); }
-.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.staging-empty, .file-grid { margin-top: 24px; }
+.staging-empty { padding: 96px 16px; }
+.file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .file-card { overflow: hidden; }
 
 .card-preview { position: relative; aspect-ratio: 16 / 10; background-color: var(--field); }
 .card-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.overlay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: var(--control-height); padding: 0 12px; font: 600 13px var(--sans); color: var(--text); text-decoration: none; background-color: var(--strip); border: 1px solid var(--field-line); border-radius: var(--radius); cursor: pointer; }
+.overlay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; background-color: rgba(20, 20, 21, 0.85); border: 0; border-radius: var(--radius-control); cursor: pointer; }
 .preview-tools { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; }
-.remove-btn-corner { position: absolute; top: 8px; right: 8px; width: var(--control-height); padding: 0; }
+.remove-btn-corner { position: absolute; top: 8px; right: 8px; width: 44px; padding: 0; }
 @media (hover: hover) {
   .overlay-btn:hover { background-color: var(--raised-hover); }
-  .remove-btn-corner:hover { color: var(--danger-text); background-color: var(--danger-raised); }
+  .remove-btn-corner:hover { background-color: var(--danger); }
 }
 
-.card-body { display: flex; flex-direction: column; gap: 8px; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
-.name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.filename-display, .filename-edit { display: flex; align-items: center; min-height: var(--control-height); font-family: var(--mono); }
+.card-body { display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px; }
+.name { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
+.filename-display, .filename-edit { display: flex; align-items: center; min-height: 44px; }
 .filename-edit { gap: 8px; }
-.edit-name-btn { flex-shrink: 0; margin: 0 -8px 0 auto; }
-.timestamp-btn { justify-content: flex-start; padding: 0 10px; font: 13px/20px var(--mono); }
+.edit-name-btn { flex-shrink: 0; margin: 0 -12px 0 auto; }
+.timestamp-btn { justify-content: flex-start; padding: 0 12px; font-weight: 400; }
 
-.drop-zone { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px 16px; color: var(--text-muted); background-color: var(--field); border: 1px dashed var(--field-line); border-radius: var(--radius); }
-.drop-zone.is-dragover { border-color: var(--accent); background-color: var(--strip); }
-.general-file-list { align-self: stretch; max-height: 300px; margin: -16px 0 0; padding: 0; overflow-y: auto; list-style: none; font-family: var(--mono); color: var(--text); }
-.general-file-list li { display: flex; align-items: center; gap: 12px; padding: 2px 0; border-bottom: 1px solid var(--line); }
-.general-file-list .muted { margin-left: auto; white-space: nowrap; }
+.drop-zone { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; padding: 32px 16px; color: var(--text-muted); border: 1px dashed var(--field-line); border-radius: var(--radius-panel); }
+.drop-zone.is-dragover { border-color: var(--accent); background-color: var(--panel); }
+.general-file-list { align-self: stretch; max-height: 300px; margin: -16px 0 0; padding: 0; overflow-y: auto; list-style: none; color: var(--text); }
+.general-file-list li { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.general-file-list .muted { margin-left: auto; white-space: nowrap; font-size: 14px; }
 
-.status-log { max-height: 200px; padding: 8px 12px; overflow-y: auto; font-family: var(--mono); background-color: var(--field); }
+.status-log { max-height: 200px; margin-top: 8px; padding: 12px 16px; overflow-y: auto; font-size: 14px; }
 .status-log .info { color: var(--text-muted); }
 .status-log .success { color: var(--success-text); }
 .status-log .error { color: var(--danger-text); }

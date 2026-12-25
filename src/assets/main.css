@@ -1,144 +1,134 @@
 /* One set of colours, sizes and controls for the whole site.
-   The look is a developer tool in SAP's dark palette: framed sections with a
-   title strip, square corners, thin grid lines and small, dense controls.
-   Interface words use the system font. Anything typed, counted or stored uses
-   the monospaced one. Blue marks the current tab, the focus and the main action
-   on a page. Red is only for deleting. */
+   Yellow marks the terminal badges, the current tab and the main action on a
+   page. Red is only for deleting. Everything else stays neutral. */
 :root {
   color-scheme: dark;
 
-  --bg: #0e1217;
-  --panel: #141a21;
-  --strip: #1c242d;
-  --field: #0b0f13;
-  --raised: #25303b;
-  --raised-hover: #304050;
+  --bg: #141415;
+  --panel: #19191b;
+  --field: #101011;
+  --raised: #232325;
+  --raised-hover: #2d2d30;
 
-  --text: #e8edf2;
-  --text-muted: #9fadba;
+  --text: #ededed;
+  --text-muted: #a1a1a6;
 
-  --line: #2d3843;
-  --field-line: #586a7c;
+  --line: #2b2b2e;
+  --field-line: #6c6c73;
 
-  --accent: #4db1ff;
-  --primary: #0070f2;
-  --primary-hover: #0062d6;
+  --accent: #f2c230;
+  --accent-hover: #ffd34d;
+  --on-accent: #17150c;
 
-  --danger-text: #ff8a8a;
-  --danger-raised: #3a1f24;
-  --success-text: #6dd58c;
+  --danger: #b5363a;
+  --danger-hover: #c94448;
+  --danger-text: #f2777a;
+  --success-text: #7ccf9a;
 
-  --sans: "72", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, "Helvetica Neue", sans-serif;
-  --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, "Roboto Mono", "DejaVu Sans Mono", monospace;
-
-  --control-height: 32px;
-  --row-height: 32px;
-  --edge: 16px;
-  --radius: 2px;
-  --ease: cubic-bezier(0.2, 0, 0.38, 0.9);
+  --control-height: 44px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
 }
-
-/* Fingers need bigger targets than a mouse does */
-@media (max-width: 768px), (pointer: coarse) {
-  :root { --control-height: 44px; --row-height: 40px; }
-}
-@media (max-width: 768px) { :root { --edge: 12px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
 
-/* Always showing the scrollbar keeps pages from shifting sideways */
-html { overflow-y: scroll; scrollbar-color: var(--field-line) var(--bg); }
+/* Keeps pages from shifting sideways when one is long enough to scroll */
+html { scrollbar-gutter: stable; }
 
 body {
   margin: 0;
-  font-family: var(--sans);
-  font-size: 13px;
-  line-height: 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  font-size: 15px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
   background-color: var(--bg);
   color: var(--text);
 }
 
 h1, h2, h3, h4, p { margin: 0; }
-h2, h3 { font-size: 14px; font-weight: 600; }
-h4 { font-size: 13px; font-weight: 600; color: var(--text-muted); }
+h2 { font-size: 22px; font-weight: 600; line-height: 1.25; }
+h3 { font-size: 16px; font-weight: 600; }
+h4 { font-size: 14px; font-weight: 500; color: var(--text-muted); }
 
 a { color: inherit; }
 
-:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-/* --- Sections: a frame with a title strip --- */
-.section { background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
-.section + .section { margin-top: var(--edge); }
-.section-header, .section > :is(h2, h3, h4) { display: flex; flex-wrap: wrap; align-items: center; min-height: calc(var(--control-height) + 8px); padding: 4px 12px; background-color: var(--strip); border-bottom: 1px solid var(--line); }
-.section-header { justify-content: space-between; gap: 4px 16px; padding-right: 4px; }
-.section-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.section-body { padding: 12px; }
-.panel { background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+.app-wrapper { max-width: 1200px; margin: 0 auto; padding: 16px 24px 64px; }
+
+/* --- Page sections --- */
+.section + .section { margin-top: 48px; }
+.section-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-height: var(--control-height); margin-bottom: 20px; }
+/* Titles sit at the same height on every page, with or without buttons beside them */
+.section > h2 { line-height: var(--control-height); }
+.section-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.panel { background-color: var(--panel); border: 1px solid var(--line); border-radius: var(--radius-panel); }
 .muted { color: var(--text-muted); }
-.mono { font-family: var(--mono); }
 
 /* Loading, empty and failed states */
-.state { padding: 40px 16px; text-align: center; color: var(--text-muted); }
+.state { padding: 48px 16px; text-align: center; color: var(--text-muted); border: 1px dashed var(--line); border-radius: var(--radius-panel); }
 
 /* --- Fields --- */
-.field-label { font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.field-label { font-size: 14px; color: var(--text-muted); }
 
 input:not([type="file"]), textarea, select {
   width: 100%;
   min-height: var(--control-height);
-  padding: 0 10px;
-  font: 13px/20px var(--mono);
+  padding: 0 12px;
+  font: inherit;
   color: var(--text);
   background-color: var(--field);
   border: 1px solid var(--field-line);
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
 }
-textarea { padding: 6px 10px; resize: vertical; }
+textarea { padding: 10px 12px; resize: vertical; }
 input:focus, textarea:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
-::placeholder { color: #8292a1; opacity: 1; }
+::placeholder { color: #85858b; opacity: 1; }
 
 /* --- Buttons --- */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
   min-height: var(--control-height);
-  padding: 0 12px;
-  font: 600 13px/20px var(--sans);
+  padding: 0 18px;
+  font: inherit;
+  font-weight: 600;
   color: var(--text);
   text-decoration: none;
-  white-space: nowrap;
   background-color: transparent;
   border: 1px solid transparent;
-  border-radius: var(--radius);
+  border-radius: var(--radius-control);
   cursor: pointer;
-  transition: background-color 0.1s var(--ease), color 0.1s var(--ease);
+  transition: background-color 0.14s var(--ease), color 0.14s var(--ease);
 }
 .btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-.btn-primary { background-color: var(--primary); color: #fff; }
-.btn-secondary { background-color: var(--raised); border-color: var(--field-line); }
-.btn-danger { border-color: var(--danger-text); color: var(--danger-text); }
-.btn-quiet { color: var(--text-muted); }
+.btn-primary { background-color: var(--accent); color: var(--on-accent); }
+.btn-secondary { background-color: var(--raised); border-color: #3a3a3e; }
+.btn-danger { background-color: var(--danger); color: #fff; }
+.btn-quiet { color: var(--text-muted); font-weight: 500; }
+
+.btn-small { padding: 0 14px; font-size: 14px; }
 .btn-icon { width: var(--control-height); padding: 0; color: var(--text-muted); }
 
 @media (hover: hover) {
-  .btn-primary:not(:disabled):hover { background-color: var(--primary-hover); }
+  .btn-primary:not(:disabled):hover { background-color: var(--accent-hover); }
   .btn-secondary:not(:disabled):hover { background-color: var(--raised-hover); }
-  .btn-danger:not(:disabled):hover { background-color: var(--danger-raised); }
+  .btn-danger:not(:disabled):hover { background-color: var(--danger-hover); }
   .btn-quiet:not(:disabled):hover, .btn-icon:not(:disabled):hover { background-color: var(--raised); color: var(--text); }
   .btn-icon.is-delete:not(:disabled):hover { color: var(--danger-text); }
 }
 
-/* --- Tables of data --- */
-.data-table { width: 100%; border-collapse: collapse; }
-.data-table th, .data-table td { height: var(--row-height); padding: 0 12px; text-align: left; border-bottom: 1px solid var(--line); }
-.data-table :is(th, td) + :is(th, td) { border-left: 1px solid var(--line); }
-.data-table th { font-size: 12px; font-weight: 600; color: var(--text-muted); background-color: var(--strip); }
-.data-table td { font-family: var(--mono); }
+/* Terminal names, drawn like the signs in the building */
+.terminal-badge { display: inline-block; padding: 2px 8px; font-weight: 700; color: var(--on-accent); background-color: var(--accent); border-radius: 4px; }
 
+/* --- Phones --- */
 @media (max-width: 768px) {
+  .app-wrapper { padding: 8px 16px 48px; }
+  .section + .section { margin-top: 40px; }
   /* Below 16px, iPhones zoom the whole page when a field is tapped. */
   input:not([type="file"]), textarea, select { font-size: 16px; }
 }

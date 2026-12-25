@@ -12,7 +12,7 @@
             <div class="note-content-preview">{{ previewOf(note) }}</div>
             <small class="muted">Deleted on: {{ formatTimestamp(note.deletedAt) }}</small>
           </div>
-          <button class="btn btn-secondary" @click="restoreNote(note.id)">Restore</button>
+          <button class="btn btn-secondary btn-small" @click="restoreNote(note.id)">Restore</button>
         </li>
       </ul>
     </div>
@@ -65,8 +65,8 @@ const restoreNote = async (noteId) => {
 </script>
 
 <style scoped>
-.bin { display: flex; flex-direction: column; gap: 12px; padding: 12px; overflow-y: auto; }
+.bin { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px 20px; overflow-y: auto; }
 ul { list-style: none; margin: 0; padding: 0; }
-li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
-.note-info { min-width: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+.note-info { min-width: 0; overflow-wrap: anywhere; }
 </style>

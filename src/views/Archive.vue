@@ -52,9 +52,9 @@
               <p><span class="muted">By:</span> {{ image.uploaderEmail.split('@')[0] }}</p>
               <p><span class="muted">On:</span> {{ formatTimestamp(new Date(image.uploadTimestamp)) }}</p>
               <div class="image-actions">
-                <button class="btn btn-secondary" @click="handleCopyClick(image)">Copy</button>
-                <button class="btn btn-secondary" @click="handleDownloadClick(image)">Download</button>
-                <button class="btn btn-secondary delete-btn" @click="deleteImage(image.path)">Delete</button>
+                <button class="btn btn-secondary btn-small" @click="handleCopyClick(image)">Copy</button>
+                <button class="btn btn-secondary btn-small" @click="handleDownloadClick(image)">Download</button>
+                <button class="btn btn-secondary btn-small delete-btn" @click="deleteImage(image.path)">Delete</button>
               </div>
             </div>
           </article>
@@ -243,24 +243,24 @@ const handleDownloadClick = async (image) => {
 </script>
 
 <style scoped>
-.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; padding: 12px; }
-.note-card { display: flex; flex-direction: column; background-color: var(--field); }
+.notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 20px; }
+.note-card { display: flex; flex-direction: column; }
 .note-card:has(.ProseMirror:focus) { outline: 2px solid var(--accent); outline-offset: -1px; }
 .note-content { flex: 1; }
-.note-footer { display: flex; align-items: center; min-height: var(--control-height); padding-left: 12px; background-color: var(--strip); border-top: 1px solid var(--line); }
+.note-footer { display: flex; align-items: center; min-height: 44px; padding-left: 16px; border-top: 1px solid var(--line); }
 .delete-note-btn { margin-left: auto; }
 
-.save-status { font: 12px/20px var(--mono); color: var(--text-muted); }
+.save-status { font-size: 14px; color: var(--text-muted); }
 .save-status.saved { color: var(--success-text); }
 .save-status.error { color: var(--danger-text); }
-.retry-btn { min-height: var(--control-height); padding: 0 4px; font: inherit; color: var(--text); text-decoration: underline; background: none; border: 0; cursor: pointer; }
+.retry-btn { min-height: 44px; padding: 0 4px; font: inherit; color: var(--text); text-decoration: underline; background: none; border: 0; cursor: pointer; }
 
-.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 12px; padding: 12px; }
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap: 20px; }
 .image-card { display: flex; flex-direction: column; overflow: hidden; }
 .image-preview { display: block; width: 100%; height: 160px; object-fit: cover; }
-.image-meta { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px 12px; font: 12px/18px var(--mono); border-top: 1px solid var(--line); }
-.image-remarks { margin-bottom: 2px; font-size: 13px; overflow-wrap: anywhere; }
-.image-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
-.image-actions .btn { flex: 1 0 auto; padding: 0 8px; }
+.image-meta { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 16px; font-size: 14px; }
+.image-remarks { margin-bottom: 4px; overflow-wrap: anywhere; }
+.image-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 12px; }
+.image-actions .btn { flex: 1 0 auto; padding: 0 10px; }
 .delete-btn { color: var(--danger-text); }
 </style>

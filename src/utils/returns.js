@@ -4,8 +4,6 @@
 
 export const TERMINAL_OPTIONS = ['T1', 'T2', 'T3', 'T4'];
 
-export const SHIFT_HOURS = { 1: '10:00–21:59', 2: '22:00–09:59' };
-
 /** Shift 1 runs 10:00 to 21:59, Shift 2 runs 22:00 to 09:59. */
 export function getShift(date) {
   const hour = date.getHours();

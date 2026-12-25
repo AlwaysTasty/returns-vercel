@@ -35,10 +35,10 @@ onBeforeUnmount(() => dialog.value.close());
 </script>
 
 <style scoped>
-.modal { width: calc(100% - 32px); max-width: 600px; max-height: calc(100% - 32px); padding: 0; color: var(--text); border-color: var(--field-line); overflow: hidden; animation: appear 0.12s var(--ease); }
-.modal::backdrop { background-color: rgba(5, 8, 11, 0.75); animation: appear 0.12s var(--ease); }
+.modal { width: calc(100% - 32px); max-width: 600px; max-height: calc(100% - 32px); padding: 0; color: var(--text); overflow: hidden; animation: appear 0.16s var(--ease); }
+.modal::backdrop { background-color: rgba(0, 0, 0, 0.7); animation: appear 0.16s var(--ease); }
 .modal-body { display: flex; flex-direction: column; max-height: calc(100vh - 34px); }
-.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 4px 4px 4px 12px; background-color: var(--strip); border-bottom: 1px solid var(--line); }
-.modal-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 8px; background-color: var(--strip); border-top: 1px solid var(--line); }
+.modal-header { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
+.modal-footer { display: flex; justify-content: flex-end; gap: 12px; padding: 16px 20px; border-top: 1px solid var(--line); }
 @keyframes appear { from { opacity: 0; } }
 </style>

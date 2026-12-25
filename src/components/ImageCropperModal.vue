@@ -43,5 +43,5 @@ const cropAndSave = () => {
 <style scoped>
 .cropper-container { height: 60vh; max-height: 500px; min-height: 0; background-color: var(--field); }
 .cropper { width: 100%; height: 100%; }
-.crop-error { padding: 8px 12px; color: var(--danger-text); }
+.crop-error { padding: 12px 20px; color: var(--danger-text); }
 </style>

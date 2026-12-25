@@ -89,12 +89,12 @@ const handleKey = (event) => {
 </script>
 
 <style scoped>
-.wheel { position: relative; height: 200px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; }
+.wheel { position: relative; height: 200px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; border-radius: var(--radius-control); }
 .wheel:active { cursor: grabbing; }
-.selection { position: absolute; inset: 80px 0; background-color: var(--raised); border: 1px solid var(--field-line); border-radius: var(--radius); }
+.selection { position: absolute; inset: 80px 0; background-color: var(--raised); border-radius: var(--radius-control); }
 .wheel-list { position: relative; padding: 80px 0; transition: transform 0.16s var(--ease); }
 .wheel-list.dragging { transition: none; }
-.wheel-item { height: 40px; line-height: 40px; text-align: center; font-family: var(--mono); font-size: 16px; white-space: nowrap; }
+.wheel-item { height: 40px; line-height: 40px; text-align: center; font-size: 17px; white-space: nowrap; }
 /* Fade the values that are not selected */
 .wheel::before, .wheel::after { content: ''; position: absolute; left: 0; right: 0; z-index: 1; height: 80px; pointer-events: none; }
 .wheel::before { top: 0; background: linear-gradient(var(--panel), transparent); }

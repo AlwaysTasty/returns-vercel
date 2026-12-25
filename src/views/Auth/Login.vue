@@ -100,18 +100,15 @@ const handleRegister = async () => {
 
 <style scoped>
 .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
-.login-box { width: 100%; max-width: 380px; }
+.login-box { width: 100%; max-width: 400px; }
 
-.auth-tabs { display: flex; background-color: var(--strip); box-shadow: inset 0 -1px var(--line); }
-.auth-tabs button { flex: 1; min-height: calc(var(--control-height) + 8px); font: 13px/20px var(--sans); color: var(--text-muted); background: none; border: 0; border-top: 2px solid transparent; cursor: pointer; }
-.auth-tabs button + button { border-left: 1px solid var(--line); }
+.auth-tabs { display: flex; border-bottom: 1px solid var(--line); }
+.auth-tabs button { flex: 1; min-height: 52px; font: inherit; font-weight: 600; color: var(--text-muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
 .auth-tabs button:hover { color: var(--text); }
-.auth-tabs button.active { color: var(--text); background-color: var(--panel); border-top-color: var(--accent); }
-.auth-tabs button:focus-visible { outline-offset: -2px; }
+.auth-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 
-form { display: flex; flex-direction: column; gap: 16px; padding: 20px 16px 16px; }
-h2 { font-size: 16px; }
-.input-group { display: flex; flex-direction: column; gap: 4px; }
+form { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
+.input-group { display: flex; flex-direction: column; gap: 6px; }
 .error-message { color: var(--danger-text); }
 .success-message { color: var(--success-text); }
 </style>

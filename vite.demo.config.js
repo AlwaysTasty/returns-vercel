@@ -14,7 +14,6 @@ export default defineConfig({
   ],
   server: { port: 5174, strictPort: true },
   build: { outDir: 'dist-demo' },
-  define: { __BUILD_ID__: JSON.stringify('demo') },
   resolve: {
     alias: Object.fromEntries(
       ['app', 'auth', 'firestore', 'storage', 'functions'].map((name) => [`firebase/${name}`, standIn(name)])
