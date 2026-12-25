@@ -161,7 +161,9 @@ exports.cleanupDeletedNotes = onSchedule("every 24 hours", async (event) => {
 
   const oldDeletedNotesQuery = db.collection("notes")
       .where("isDeleted", "==", true)
-      .where("deletedAt", "<=", fourteenDaysAgo);
+      .where("deletedAt", "<=", fourteenDaysAgo)
+      // Newest first, to match the notes index the Recycle Bin already uses. Without it the query fails.
+      .orderBy("deletedAt", "desc");
 
   const snapshot = await oldDeletedNotesQuery.get();
 
