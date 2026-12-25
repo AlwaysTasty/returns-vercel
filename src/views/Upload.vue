@@ -294,18 +294,19 @@ const uploadGeneralFiles = async () => {
 </script>
 
 <style scoped>
+h4 { font-weight: 400; color: var(--text-muted); }
 .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
 .actions-end { justify-content: flex-end; }
 .progress { margin-top: 16px; }
 
 .staging-empty, .file-grid { margin-top: 24px; }
-.staging-empty { padding: 96px 16px; }
+.staging-empty { padding: 80px 24px; }
 .file-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px; }
 .file-card { overflow: hidden; }
 
 .card-preview { position: relative; aspect-ratio: 16 / 10; background-color: var(--field); }
 .card-preview img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.overlay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; background-color: rgba(20, 20, 21, 0.85); border: 0; border-radius: var(--radius-control); cursor: pointer; }
+.overlay-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 14px; font: inherit; font-size: 14px; font-weight: 600; color: #fff; text-decoration: none; background-color: rgba(31, 31, 31, 0.88); border: 0; border-radius: var(--radius-control); cursor: pointer; }
 .preview-tools { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 8px; }
 .remove-btn-corner { position: absolute; top: 8px; right: 8px; width: 44px; padding: 0; }
 @media (hover: hover) {
@@ -320,8 +321,8 @@ const uploadGeneralFiles = async () => {
 .edit-name-btn { flex-shrink: 0; margin: 0 -12px 0 auto; }
 .timestamp-btn { justify-content: flex-start; padding: 0 12px; font-weight: 400; }
 
-.drop-zone { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; padding: 32px 16px; color: var(--text-muted); border: 1px dashed var(--field-line); border-radius: var(--radius-panel); }
-.drop-zone.is-dragover { border-color: var(--accent); background-color: var(--panel); }
+.drop-zone { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 20px; padding: 40px 16px; color: var(--text-muted); background-color: var(--panel); border: 1px dashed var(--field-line); border-radius: var(--radius-panel); }
+.drop-zone.is-dragover { border-color: var(--accent); background-color: var(--tint); }
 .general-file-list { align-self: stretch; max-height: 300px; margin: -16px 0 0; padding: 0; overflow-y: auto; list-style: none; color: var(--text); }
 .general-file-list li { display: flex; align-items: center; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }
 .general-file-list .muted { margin-left: auto; white-space: nowrap; font-size: 14px; }

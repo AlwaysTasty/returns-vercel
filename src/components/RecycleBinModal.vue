@@ -65,7 +65,7 @@ const restoreNote = async (noteId) => {
 </script>
 
 <style scoped>
-.bin { display: flex; flex-direction: column; gap: 16px; padding: 16px 20px 20px; overflow-y: auto; }
+.bin { display: flex; flex-direction: column; gap: 16px; padding: 20px 24px 24px; overflow-y: auto; }
 ul { list-style: none; margin: 0; padding: 0; }
 li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
 .note-info { min-width: 0; overflow-wrap: anywhere; }

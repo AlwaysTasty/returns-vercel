@@ -146,8 +146,8 @@ const handleDeleteAccount = async () => {
 
 <style scoped>
 .telegram-question { margin: 4px 0 16px; }
-.settings-list { margin-top: 12px; padding: 0 20px; }
-.setting-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 76px; padding: 16px 0; }
+.settings-list { margin-top: 12px; padding: 0 24px; }
+.setting-item { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; min-height: 80px; padding: 18px 0; }
 .setting-item + .setting-item { border-top: 1px solid var(--line); }
 .setting-name { font-weight: 600; }
 .user-email { min-width: 0; overflow-wrap: anywhere; color: var(--text-muted); }

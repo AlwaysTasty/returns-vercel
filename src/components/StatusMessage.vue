@@ -14,10 +14,10 @@ defineProps({
 </script>
 
 <style scoped>
-.status { padding: 10px 14px; border: 1px solid #3a3a3e; border-left: 3px solid var(--text-muted); border-radius: var(--radius-control); background-color: var(--raised); }
-.status.success { border-left-color: var(--success-text); }
-.status.error { border-left-color: var(--danger-text); }
-.floating { position: fixed; left: 50%; bottom: 24px; z-index: 900; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); }
+.status { padding: 10px 16px; border: 1px solid var(--control-line); border-radius: var(--radius-control); background-color: var(--raised); }
+.status.success { background-color: var(--success); border-color: var(--success-line); }
+.status.error { background-color: var(--danger); border-color: var(--danger-line); }
+.floating { position: fixed; left: 50%; bottom: 24px; z-index: 900; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); box-shadow: var(--shadow-float); }
 .status-enter-active, .status-leave-active { transition: opacity 0.16s var(--ease); }
 .status-enter-from, .status-leave-to { opacity: 0; }
 </style>

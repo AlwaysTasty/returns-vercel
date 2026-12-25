@@ -34,18 +34,19 @@ const handleLogout = async () => {
 
 <style scoped>
 .header { display: flex; align-items: center; gap: 14px; }
-h1 { font-size: 18px; font-weight: 600; white-space: nowrap; }
-.shift { padding-left: 14px; border-left: 1px solid #3a3a3e; color: var(--text-muted); white-space: nowrap; }
+h1 { font-size: 20px; font-weight: 600; white-space: nowrap; }
+.shift { padding: 2px 12px; font-size: 14px; color: var(--on-tint); background-color: var(--tint); border-radius: 13px; white-space: nowrap; }
 .logout { margin-left: auto; margin-right: -12px; padding: 0 12px; }
 
 @media (max-width: 400px) {
   .header { gap: 10px; }
   h1 { font-size: 17px; }
-  .shift { padding-left: 10px; }
+  .shift { padding: 2px 10px; }
 }
 @media (max-width: 350px) {
-  .header { gap: 8px; font-size: 14px; }
+  .header { gap: 8px; }
   h1 { font-size: 14px; }
-  .shift { padding-left: 8px; }
+  .shift { padding: 2px 8px; font-size: 13px; }
+  .logout { font-size: 14px; }
 }
 </style>

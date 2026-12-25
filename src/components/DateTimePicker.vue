@@ -43,7 +43,7 @@ const save = () => {
 </script>
 
 <style scoped>
-.picker-body { display: flex; gap: 8px; padding: 16px 20px; }
+.picker-body { display: flex; gap: 8px; padding: 20px 24px; }
 .wheel-date { flex: 2; }
 .wheel-time { flex: 1; }
 </style>

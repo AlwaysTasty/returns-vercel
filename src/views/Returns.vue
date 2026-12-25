@@ -6,8 +6,8 @@
         <button class="btn btn-secondary" @click="resetForm">Reset Data</button>
       </div>
 
-      <div class="terminals-grid panel">
-        <div v-for="(terminal, index) in terminals" :key="index" class="terminal-card">
+      <div class="terminals-grid">
+        <div v-for="(terminal, index) in terminals" :key="index" class="terminal-card panel">
           <div class="terminal-selector-group">
             <label class="field-label" :for="`terminal-select-${index}`">Terminal</label>
             <select :id="`terminal-select-${index}`" v-model="terminal.selectedTerminal">
@@ -37,7 +37,7 @@
       </div>
     </section>
 
-    <section class="section">
+    <section class="section summary-card panel">
       <h3>Overall Summary</h3>
       <dl class="summary-grid">
         <div><dt>Total Flights</dt><dd>{{ globalTotals.totalFlights }}</dd></div>
@@ -191,21 +191,14 @@ const copySummary = () => {
 </script>
 
 <style scoped>
-.terminals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.terminal-card { padding: 20px 24px 24px; }
-.terminal-card + .terminal-card { border-left: 1px solid var(--line); }
+.terminals-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.terminal-card { padding: 24px; }
 
-/* The terminal is chosen on its own yellow sign */
-.terminal-selector-group { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
-.terminal-selector-group select {
-  width: 88px; padding: 0 32px 0 14px; font-size: 20px; font-weight: 700; color: var(--on-accent); cursor: pointer;
-  background: var(--accent) url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2317150c' stroke-width='2' d='M3 6l5 5 5-5'/%3e%3c/svg%3e") no-repeat right 12px center / 14px;
-  border: 0; border-radius: 4px; appearance: none;
-}
-.terminal-selector-group select:focus { outline: 2px solid var(--text); outline-offset: 2px; }
-.terminal-selector-group option { background-color: var(--raised); color: var(--text); }
+/* The terminal reads as the title of its card */
+.terminal-selector-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 24px; }
+.terminal-selector-group select { min-height: 48px; font-size: 20px; font-weight: 600; }
 
-.input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.input-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px 16px; }
 .input-group { display: flex; flex-direction: column; gap: 6px; }
 .input-group.full-width { grid-column: 1 / -1; }
 .input-group input { font-size: 18px; }
@@ -215,32 +208,32 @@ input::-webkit-outer-spin-button, input::-webkit-inner-spin-button { appearance:
 
 .stepper { display: flex; }
 .stepper input { min-width: 0; padding: 0; text-align: center; border-radius: 0; border-inline: 0; }
-.stepper button { flex: 0 0 44px; font: inherit; font-size: 20px; color: var(--text); background-color: var(--raised); border: 1px solid var(--field-line); cursor: pointer; touch-action: manipulation; }
+.stepper button { flex: 0 0 44px; font: inherit; font-size: 20px; color: var(--text); background-color: var(--raised); border: 1px solid var(--control-line); border-bottom-color: var(--field-line); cursor: pointer; touch-action: manipulation; transition: background-color 0.15s var(--ease); }
 .stepper button:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
 .stepper button:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
 @media (hover: hover) { .stepper button:hover { background-color: var(--raised-hover); } }
 
-.summary-grid { display: flex; gap: 48px; margin: 12px 0 24px; }
+.section.summary-card { margin-top: 20px; padding: 24px; }
+.summary-grid { display: flex; gap: 56px; margin: 16px 0 32px; }
 .summary-grid div { display: flex; flex-direction: column-reverse; }
 .summary-grid dt { font-size: 14px; color: var(--text-muted); }
-.summary-grid dd { margin: 0; font-size: 40px; font-weight: 600; line-height: 1.15; }
+.summary-grid dd { margin: 0; font-size: 40px; font-weight: 600; line-height: 48px; }
 
-.breakdown { list-style: none; margin: 4px 0 0; padding: 0; border-bottom: 1px solid var(--line); }
-.breakdown li { display: grid; grid-template-columns: 64px repeat(3, 140px); align-items: center; padding: 12px 0; }
-.breakdown li + li { border-top: 1px solid var(--line); }
+.breakdown { list-style: none; margin: 8px 0 0; padding: 0; }
+.breakdown li { display: grid; grid-template-columns: 72px repeat(3, 150px); align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
 
-.actions { display: flex; gap: 12px; margin-top: 20px; }
+.actions { display: flex; gap: 12px; padding-top: 24px; border-top: 1px solid var(--line); }
 .upload-status { margin-top: 16px; }
 
 @media (max-width: 900px) {
-  .terminals-grid { grid-template-columns: minmax(0, 1fr); }
-  .terminal-card { padding: 16px; }
-  .terminal-card + .terminal-card { border-left: 0; border-top: 1px solid var(--line); }
+  .terminals-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .terminal-card { padding: 20px 16px; }
+  .section.summary-card { margin-top: 16px; padding: 20px 16px; }
 }
 @media (max-width: 560px) {
   .summary-grid { justify-content: space-between; gap: 12px; }
-  .summary-grid dd { font-size: 32px; }
-  .breakdown li { grid-template-columns: 48px 1fr 1fr 1.3fr; font-size: 14px; }
+  .summary-grid dd { font-size: 32px; line-height: 40px; }
+  .breakdown li { grid-template-columns: 56px 1fr 1fr 1.3fr; font-size: 14px; }
   .actions .btn { flex: 1; padding: 0 12px; }
 }
 </style>

@@ -100,14 +100,14 @@ const handleRegister = async () => {
 
 <style scoped>
 .login-container { display: flex; justify-content: center; align-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
-.login-box { width: 100%; max-width: 400px; }
+.login-box { width: 100%; max-width: 420px; }
 
 .auth-tabs { display: flex; border-bottom: 1px solid var(--line); }
-.auth-tabs button { flex: 1; min-height: 52px; font: inherit; font-weight: 600; color: var(--text-muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+.auth-tabs button { flex: 1; min-height: 56px; font: inherit; font-weight: 600; color: var(--text-muted); background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
 .auth-tabs button:hover { color: var(--text); }
 .auth-tabs button.active { color: var(--text); border-bottom-color: var(--accent); }
 
-form { display: flex; flex-direction: column; gap: 20px; padding: 24px; }
+form { display: flex; flex-direction: column; gap: 20px; padding: 28px 28px 32px; }
 .input-group { display: flex; flex-direction: column; gap: 6px; }
 .error-message { color: var(--danger-text); }
 .success-message { color: var(--success-text); }

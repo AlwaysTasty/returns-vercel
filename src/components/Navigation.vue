@@ -14,13 +14,17 @@ import { RouterLink } from 'vue-router'
 </script>
 
 <style scoped>
-.nav-links { display: flex; flex-wrap: wrap; margin: 4px -14px 0; border-bottom: 1px solid var(--line); }
-.nav-links a { padding: 0 14px; line-height: 42px; border-bottom: 3px solid transparent; font-weight: 500; color: var(--text-muted); text-decoration: none; transition: color 0.14s var(--ease); }
-.nav-links a:hover { color: var(--text); }
-.nav-links a.router-link-exact-active { color: var(--text); border-bottom-color: var(--accent); }
+.nav-links { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px -14px 0; }
+.nav-links a { position: relative; padding: 0 14px; line-height: 44px; color: var(--text-muted); text-decoration: none; border-radius: var(--radius-control); transition: background-color 0.15s var(--ease), color 0.15s var(--ease); }
+/* The short blue line under the current page */
+.nav-links a::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 2px; height: 3px; border-radius: 2px; }
+.nav-links a.router-link-exact-active { color: var(--text); }
+.nav-links a.router-link-exact-active::after { background-color: var(--accent); }
+@media (hover: hover) { .nav-links a:hover { color: var(--text); background-color: var(--panel); } }
 
 @media (max-width: 768px) {
-  .nav-links { margin: 0 -4px; justify-content: space-between; }
+  .nav-links { gap: 0; margin: 0 -4px; justify-content: space-between; }
   .nav-links a { padding: 0 4px; font-size: 14px; }
+  .nav-links a::after { left: 4px; right: 4px; }
 }
 </style>

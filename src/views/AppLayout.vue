@@ -14,5 +14,5 @@ import Navigation from '../components/Navigation.vue';
 </script>
 
 <style scoped>
-.content-wrapper { margin-top: 24px; }
+.content-wrapper { margin-top: 28px; }
 </style>

@@ -171,7 +171,7 @@ const buildPreview = async ({ url, contentType = '' }) => {
 
 /* The name takes whatever width is left, so the date and delete button always show */
 .item-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.item-table th, .item-table td { padding: 0 0 0 16px; height: 48px; text-align: left; border-bottom: 1px solid var(--line); }
+.item-table th, .item-table td { padding: 0 0 0 20px; height: 52px; text-align: left; border-bottom: 1px solid var(--line); }
 .item-table th { position: sticky; top: 0; z-index: 1; height: 44px; font-size: 14px; font-weight: 500; color: var(--text-muted); background-color: var(--panel); }
 .size-cell { width: 100px; white-space: nowrap; }
 .uploaded-cell { width: 160px; white-space: nowrap; }
@@ -182,7 +182,7 @@ const buildPreview = async ({ url, contentType = '' }) => {
 .file-name { display: block; width: 100%; padding: 10px 0; font: inherit; color: inherit; text-align: left; background: none; border: 0; cursor: pointer; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .file-name:focus-visible { outline-offset: -2px; }
 
-.preview-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid var(--line); }
+.preview-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 8px 8px 8px 20px; border-bottom: 1px solid var(--line); }
 .preview-filename { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 600; }
 .preview-content { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .preview-content img, .preview-content video, .preview-content audio { max-width: 100%; max-height: 100%; margin: auto; padding: 16px; object-fit: contain; }
